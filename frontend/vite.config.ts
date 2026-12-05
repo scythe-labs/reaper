@@ -13,7 +13,7 @@ declare const process: { env: Record<string, string | undefined> };
 // came up on the new port while every /api call through Vite answered 502, so the UI was a dead
 // shell that read as a crashed backend. REAPER_WEB_PORT worked (dev-local.sh passes it to Vite
 // as --port), so the pair read as supported with only half of it wired. Both halves move
-// together or neither does; the default is the one documented in CLAUDE.md and README.md.
+// together or neither does; the default is the one documented in the verify skill and README.md.
 const apiPort = process.env.REAPER_PORT ?? "8420";
 
 // What the dev server binds to. Loopback by default, which is every ordinary session. A

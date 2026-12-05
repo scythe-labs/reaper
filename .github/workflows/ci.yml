@@ -10,7 +10,7 @@ name: CI
 # 22% of the last 117 commits touched nothing but prose, so that lane skips for them.
 #
 # The cheap lane is tests/test_repo_hygiene.py, ~1 second of asserts, and it exists because
-# "it's only docs" is false in this repo: that test reads CLAUDE.md, docs/ and .claude/, and
+# "it's only docs" is false in this repo: that test reads AGENTS.md, docs/ and .claude/, and
 # a prose-only commit is precisely when it has something to say.
 #
 # The third is the site: `manual/` and `website/` ship in neither the image nor the wheel, so

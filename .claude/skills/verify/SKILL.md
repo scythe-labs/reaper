@@ -5,8 +5,21 @@ description: Boot Reaper locally against a real data dir and drive the UI headle
 
 # Verifying a Reaper change end-to-end
 
-Runtime observation, not tests. Boot the app against a `data/` dir (the dev DB is
-disposable), drive the real UI, capture what you see.
+Runtime observation, not tests. Boot the app against a `data/` dir, drive the real UI, capture
+what you see.
+
+## Real data, logged in
+
+Verify a UI change logged in, against real scan data, clicking through the real queue or panel.
+DOM-injected markup and the login screen prove only that CSS renders. If the change needs data,
+start a real scan and poll `/api/scan/status` until `phase == "complete"`.
+
+`scripts/dev-local.sh` serves the main checkout's `data/`. `cache.db` rebuilds on the next scan.
+`reaper.db` holds the operator's settings, sessions and decisions, so never reset it, not even
+for an `alembic` check. Drive a migration-bearing branch against a copy. Copy `data/` and the
+main checkout's `.env.local` into one new directory, then boot with
+`REAPER_DATA_DIR=<copy>/data scripts/dev-local.sh up`. A database migrated to a newer revision
+refuses to boot an older branch, and the main checkout may sit on one.
 
 ## Quick boot
 
@@ -15,7 +28,8 @@ auto-reloading servers against the shared real `data/` (derived from git), waits
 prints the URLs. `scripts/dev-local.sh down | status | logs` manage it. Both servers
 auto-update. Backend edits reload the API and frontend edits hot-swap, so you rarely restart.
 Use it, then skip to "Log in" and "Drive headlessly". The manual Boot below is the fallback
-when you need a non-default data dir or want to watch startup by hand.
+when you need a non-default data dir or want to watch startup by hand. The UI at :5173 is the
+live dev server. `npm run build` is a CI gate only.
 
 **Beside a running instance, pass BOTH ports.** They move together. Vite's `/api` proxy target
 reads `REAPER_PORT` (`frontend/vite.config.ts`), so moving only the web port leaves the
@@ -66,6 +80,11 @@ Mint a throwaway local admin; it prints a generated password once:
 ```
 uv run reaper-admin create-admin --username local-test
 ```
+
+Run `uv run reaper-admin deactivate --username local-test` when you finish. From a worktree,
+prefix both commands with `REAPER_DATA_DIR=<main checkout>/data`, the directory
+`scripts/dev-local.sh` serves. Without it the admin lands in the worktree's own `data/`, and the
+login fails with a 401 that reads as a wrong password.
 
 ## Drive headlessly
 

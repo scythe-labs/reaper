@@ -54,6 +54,23 @@ protects when any gate fires. That is why the asymmetry is safe rather than mere
 protect gate has no CONDEMN constructor to reach, so a badly written protection can at worst fail
 to keep something, while a badly written removal rule deletes a file.
 
+## Delete threshold
+
+**Choice: A score, with a consequence sentence read from the scan's own curve.**
+
+A first version set the threshold from a target mistake ratio, such as one comeback per 20
+titles cleared, and Reaper worked out the score. It was built and then removed in live testing
+(#938), because the operator could not tell what the control did. The measured score-to-mistake
+curve is nearly flat (`docs/LEARNINGS.md`, "The delete threshold buys volume, not precision").
+So a ratio moves how much is flagged and barely moves how often a flagged title comes back, and
+most ratios resolve to no score at all.
+
+The sentence under the score slider keeps what the ratio was after. It reads the scan's own
+curve and says how many titles would be condemned and how many of them may come back within a
+year. `GET /api/policy/threshold-curve` serves the whole curve in one request.
+
+Do not rebuild ratio-as-input without new evidence that the curve has a usable slope.
+
 ## What a hand reap may overrule
 
 **Choice: Everything except a structural stop, and only for the file it was made on.**
@@ -1039,7 +1056,7 @@ amd64 is rebuilt on every code push and arm64 nightly.
 The notes are GitHub's own generation, sectioned by label through `.github/release.yml`, over
 the pull requests between the previous tag and this one. That range only exists on `dev`: the
 promotion squash is one commit for a whole release, so the tag points at the promotion PR's
-head commit rather than the squash it became — a commit the promotion recipe in `CLAUDE.md`
+head commit rather than the squash it became — a commit the promotion recipe in the `ship` skill
 keeps connected to `dev`'s line. The two carry the same tree, which the workflow verifies
 through the API rather than assumes (the promotion branch deletes itself at merge, so the
 commit is not in the release checkout; the first cut fell back over exactly that and was

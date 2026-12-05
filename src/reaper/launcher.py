@@ -366,7 +366,7 @@ def _open_browser_when_up(port: int) -> None:
     The poll is stdlib urllib against this process's own loopback port, the same
     probe the container HEALTHCHECK runs. It is a sanctioned exception to the
     rule that all outbound HTTP goes through the client layer (see
-    ``.claude/rules/backend.md``): the request asks Reaper itself, carries no
+    ``.claude/rules/backend-io.md``): the request asks Reaper itself, carries no
     credentials, and can mutate nothing. Give up silently after a minute. The
     server log is the fallback signal, and a browser that never opens must not
     stop a server that is otherwise fine.

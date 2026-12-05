@@ -84,7 +84,7 @@ first.
 Two failure modes read as correct and survive a green test run:
 
 - **A comment that claims a safeguard the code does not implement.** This is rule 7/24, in
-  `CLAUDE.md`: point a comment naming a guard at the function that is the guard.
+  `AGENTS.md`: point a comment naming a guard at the function that is the guard.
 - **A test that runs code without asserting anything about it.** It passes forever and proves
   nothing.
 
@@ -255,7 +255,12 @@ somebody decides what to delete, and long copy does not get read at all.
 - Lead with the outcome and what it means for their files.
 - A phrase beats a sentence; a sentence beats two.
 - Plain words only. No rating keys, no database ids, no internal vocabulary. If a normal
-  person would not say it out loud, reword it.
+  person would not say it out loud, reword it. A short engineer's phrase fails like a long
+  one, and the plain sentence that replaces it may run longer.
+- Cut blanket reassurance ("nothing here removes anything") and justification tails ("which is
+  common"). Keep a safety clause only where it is specific to the control ("turning this on can
+  never remove files").
+- Call a thing what the world calls it, such as "IMDb rating".
 - Use a comma where you were reaching for an em dash or a middot. A screen reader voices a
   middot as "middle dot" or drops it silently, and either way the sentence arrives broken.
 - Arrows are fine: `Policy → Deletion`.
@@ -410,8 +415,8 @@ editing the line that is now wrong.
 Reaper ships to operators whose servers nobody here will ever see, so nothing identifying
 goes into the repository: no real titles, hostnames, paths, usernames, or library
 statistics, in code, docs, tests, or commit messages alike. Findings from real data are
-recorded as ratios and shapes. CLAUDE.md's Golden rules carry the one exception, screenshots
-of the maintainer's own instance.
+recorded as ratios and shapes. `docs/README.md` states the one exception, screenshots of
+the maintainer's own instance.
 
 ---
 
