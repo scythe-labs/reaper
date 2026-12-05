@@ -45,8 +45,9 @@ is often for a different commit than the one you hold.
 
 ## Land on dev
 
-The repository allows only squash merges. The maintainer merges, or an agent session the
-maintainer granted it for that work. Confirm `CI gate` passes in `gh pr checks <n>`, then run
+The repository allows only squash merges. An agent session merges its own pull request. Skip
+the merge only for work where the maintainer said not to. Confirm `CI gate` passes in
+`gh pr checks <n>`. Answer every review comment, with a fix or a reply. Then run
 `gh pr merge --squash <n>`. GitHub deletes the head branch on merge.
 
 A squash-merge lands a sha CI never tested, because GitHub replays the change onto whatever

@@ -160,9 +160,10 @@ safer than it is.
   `git log --oneline origin/dev..HEAD` first. Empty output means the branch is current. Rebase
   and re-run the gates before you open the PR.
 - A pull request carries its `Kind/` and `Priority/` labels. `Reviewed/` stays off a PR.
-- The maintainer merges once `CI gate` passes. An agent session merges only when the maintainer
-  grants it for that work. The `ship` skill (`.claude/skills/ship/SKILL.md`) holds how to read
-  CI, land a pull request, and promote `dev` to `main`.
+- An agent session squash-merges its own pull request once `CI gate` passes and every review
+  comment has an answer. The exception is work where the maintainer said not to. The `ship`
+  skill (`.claude/skills/ship/SKILL.md`) holds how to read CI, land a pull request, and promote
+  `dev` to `main`.
 - CONTRIBUTING.md's Verification gates section lists the gates. Run the full set before a
   commit. Drive a change that is observable in the app end to end with the `verify` skill
   (`.claude/skills/verify/SKILL.md`). Green tests alone do not cover it.
