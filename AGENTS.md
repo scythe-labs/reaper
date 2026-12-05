@@ -49,8 +49,8 @@ before it passes 200 lines. An instruction file (this one, `CLAUDE.md`, `.claude
 
 - **Nothing identifying in the tree.** This binds code, docs, tests, and commit messages alike.
   Write no real titles, hosts, paths, usernames, or library stats. Record findings from real data
-  as ratios and shapes. `docs/README.md` states the one exception, screenshots of the
-  maintainer's own instance, and its limits.
+  as ratios and shapes, never as raw counts. `docs/README.md` states the one exception,
+  screenshots of the maintainer's own instance, and its limits.
 - **American English everywhere**, identifiers and commit messages included. CONTRIBUTING.md's
   Writing section has the exceptions.
 - **Treat Reaper as production code.** It will be released. Write for an unknown operator, never

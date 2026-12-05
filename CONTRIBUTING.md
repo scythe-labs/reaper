@@ -415,8 +415,8 @@ editing the line that is now wrong.
 Reaper ships to operators whose servers nobody here will ever see, so nothing identifying
 goes into the repository: no real titles, hostnames, paths, usernames, or library
 statistics, in code, docs, tests, or commit messages alike. Findings from real data are
-recorded as ratios and shapes. `docs/README.md` states the one exception, screenshots of
-the maintainer's own instance.
+recorded as ratios and shapes, never as raw counts. `docs/README.md` states the one
+exception, screenshots of the maintainer's own instance.
 
 ---
 

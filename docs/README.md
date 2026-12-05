@@ -90,8 +90,10 @@ tags, ports and volumes live in the manual alone, so there is one copy to keep r
 ## Figures never identify a server
 
 Reaper ships to operators whose libraries we will never see. Findings are recorded as ratios
-and shapes, never as one server's numbers, and never with a real title, host, path, or
-username. This binds `docs/` exactly as it binds code and commit messages.
+and shapes, never as raw counts, and never with a real title, host, path, or username. A count,
+a size or a duration measured on a real library becomes a ratio, a per-item rate or an order of
+magnitude. Write "about 3x slower above 10k items", never "41 minutes for 14,212 movies". This
+binds `docs/` exactly as it binds code and commit messages.
 
 Screenshots are the one exception, and only screenshots of the maintainer's own instance.
 Other people are never in the exception. Scales lists the names of everyone who requested

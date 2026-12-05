@@ -421,7 +421,7 @@ sized folder on a second were walked recursively and compared against `sizeOnDis
 confirming no movie path was shared with, or nested inside, another (which would double-count) and
 that every tracked file sat under its own movie folder.
 
-**The folder held more than the reported number in 221 of 221 folders. It never held less.** On
+**The folder held more than the reported number in every folder walked. It never held less.** On
 the main library: median ratio 1.0002, p75 1.0005, p90 1.012, p99 1.041, max 1.111, and 1.002
 aggregated over the sample. Twenty-three folders in two hundred were 1% or more, two were 5% or
 more. On the second, smaller library one folder measured 1.44 — tens of gigabytes of untracked
@@ -429,8 +429,8 @@ bytes in a single file.
 
 ⇒ **The excess is not artwork rounding, which is why the median is the wrong summary.** By count
 the untracked files are overwhelmingly images, about three in four in the sample, but by bytes
-they are **74% video**: 26 untracked video files carried three quarters of the excess, and 12%
-of the excess sat in a subfolder rather than beside the movie. Artwork was 25%, subtitles 1.4%,
+they are **74% video**: a few dozen untracked video files carried three quarters of the excess, and
+12% of the excess sat in a subfolder rather than beside the movie. Artwork was 25%, subtitles 1.4%,
 metadata 0.06%. The distribution is a floor of a few hundred kilobytes of posters on nearly every
 folder, plus a heavy tail wherever an extra, a trailer or an untracked rip sits in the folder. A
 margin sized to the median buys nothing and a margin sized to the tail would eat most of the
@@ -516,8 +516,8 @@ a set from the start, because of the finding above. The per-scan BATCH feeding i
 judged second, and the losing copy's Plex key was never written on any scan while its sibling
 existed. A key never recorded can never later be noticed as gone, so those titles silently had
 none of the coverage the feature exists to give them, on exactly the population the finding named.
-The measuring script prints the size of it: 21 movie ids and 6 season ids on the validation
-library, in one scan.
+The measuring script prints the size of it: a few dozen ids on the validation library in one scan,
+about four in five of them movies.
 
 ⇒ **A cardinality finding binds every layer that holds the value, not the one that stores it.**
 Fixing the row and leaving the accumulator is the same defect with a correct comment above it,
@@ -580,7 +580,7 @@ of complexity and bug surface for one signal's-worth of skill.
 
 The tempting protect signal, and the one #554 originally asked for: a title played at steady
 intervals (every October, every ~12 months) is due again. Backtested out-of-sample at three
-cutoffs over 8+ years of history, it is chance, and the eyeballed examples that motivated it
+cutoffs over most of a decade of history, it is chance, and the eyeballed examples that motivated it
 (a horror film landing in the same month several years running) are what chance produces
 across a few thousand titles.
 
@@ -713,7 +713,7 @@ bar for any new displayed figure.
   the deepest block's upper bound at every cutoff, roughly 55 to 60 points against 3 to 4.
 - **Stable within sampling noise**: per-band rates spread 2.5 to 6.9 points across
   cutoffs, about double the movie fit's spread on the middle bands, within the bands' own
-  confidence widths. Thinnest block 76, against the floor of 30.
+  confidence widths. The thinnest block held about two and a half times the 30-title floor.
 - **The finding: TV rewatch cliffs where movies plateau.** Shows dormant under a year got
   watched again at rates around three in five; by two years the rate is near one in ten,
   and past three years low single digits, where the movie curve stays double-digit past
@@ -807,7 +807,7 @@ The right lever was the **`after` date filter**: `after=<our newest day>` return
 the delta (a couple hundred rows against a six-figure history), and `INSERT OR REPLACE` on
 the stable `row_id` makes a one-day overlap free. Backfill is then caught by a **nightly
 full sweep**. Per-scan
-history sync went from ~3 minutes to sub-second, verified live.
+history sync went from minutes to sub-second, verified live.
 
 Two things the probe also settled, each a latent bug:
 - **`row_id` is null only for live/in-progress sessions** (they cluster at the newest
@@ -993,8 +993,8 @@ library's, and #554 is the successor if a fitted answer is ever wanted.
 
 ### A title does not leave an active library by accident (measured 2026-08-14)
 
-Over 35 snapshots spanning 24 days, across roughly 3,500 movies and 2,500 seasons, **nothing
-disappeared and came back**. One movie and two seasons left and stayed gone. The library only
+Over several dozen snapshots spanning about three weeks, across thousands of movies and seasons,
+**nothing disappeared and came back**. A handful of titles left and stayed gone. The library only
 grew, every scan.
 
 A **negative result, and the one that sizes #553.** Its whole worry was that an innocent cause
@@ -1003,7 +1003,7 @@ library the base rate for a title leaving at all is near zero, so a return is no
 happens by mistake. It is also why the design needs no exclusion-list round trip to prove a
 re-add was deliberate: there is nothing to tell it apart from.
 
-A floor, not a proof. One library, 24 days, an operator who adds rather than removes.
+A floor, not a proof. One library, three weeks, an operator who adds rather than removes.
 
 ### The Plex rating key is stable enough to detect a return (measured 2026-08-14)
 
@@ -1011,7 +1011,8 @@ Same window. Holding the \*arr entry fixed, roughly **one movie entry in a thous
 Plex rating key it was bound to, and **no season did**.
 
 **Every one of those changes was fast.** Between the last scan showing the old key and the first
-showing the new one: 2.5, 4.2, 18 and 30 hours. Each is an upper bound on the true absence.
+showing the new one, each took between a few hours and a day and a half. Each gap is an upper bound
+on the true absence.
 
 ⇒ Mechanical churn and a regret are separable **by duration**, and they are not close. A file
 replaced in place, or a title deleted by mistake and put straight back, resolves in hours. A
@@ -1021,12 +1022,12 @@ change, and a multi-day bar removes the whole measured noise floor without tradi
 sensitivity.
 
 **A clock alone does not survive an irregular scan cadence**, and the same library shows it. The
-interval between scans averaged 17 hours and reached **202**. A last sighting records when Reaper
-last *looked*, not when a title left, so a measured absence overstates the real one by up to one
-scan interval, and an eight-day pause turns a minutes-long file swap into an eight-day absence.
-The fix is to require that Reaper actually **ran** while the title was missing, by counting the
-scans between the two timestamps. It costs nothing, needs no per-item state, and holds at both
-extremes: a dense cadence leans on the clock, a sparse one leans on the count.
+interval between scans averaged under a day and reached **more than a week**. A last sighting
+records when Reaper last *looked*, not when a title left, so a measured absence overstates the real
+one by up to one scan interval, and a week-long pause turns a minutes-long file swap into a
+week-long absence. The fix is to require that Reaper actually **ran** while the title was missing,
+by counting the scans between the two timestamps. It costs nothing, needs no per-item state, and
+holds at both extremes: a dense cadence leans on the clock, a sparse one leans on the count.
 
 **Measured with a query, not a rebuild**: `candidate` keeps `plex_rating_key` and the external
 ids per scan, and `snapshot` keeps the timings, so any install with snapshot history can re-run
@@ -1035,14 +1036,14 @@ all of this against itself before trusting the detector.
 ### The shipped default that changed nothing, and the one number that proved it (2026-08-14)
 
 #553's hold ships **off**, and the evidence for that being free is a count rather than an
-argument. `policy_lab_extract.py --rebaseline` re-judges 440 de-identified fact vectors against
-the shipped defaults and reports how many verdicts moved: with the gate enabled by default,
-**880 of 880 baselines moved**; with it disabled, **0 of 880**. Both runs, same commit, one
-boolean apart.
+argument. `policy_lab_extract.py --rebaseline` re-judges every de-identified fact vector in the
+lab fixture against the shipped defaults and reports how many verdicts moved: with the gate
+enabled by default, **every baseline moved**; with it disabled, **none did**. Both runs, same
+commit, one boolean apart.
 
 Not because the hold fires on those vectors, which it cannot: none of them carries a return.
 The gate merely being BUILT puts a row in every item's checked-and-did-not-fire list, which is
-frozen into the stored explanation, so every one of those 880 records changed shape while no
+frozen into the stored explanation, so every one of those records changed shape while no
 file's fate did. That is what a default costs even when it protects nothing yet.
 
 ⇒ **A new protection's default is a measurement, not a preference.** The lab's move count
@@ -1058,7 +1059,7 @@ zero: nobody's stored policy, stored explanation or pending approval changes und
 
 The `/library/sections/{key}/all` listing carries exactly two rating slots
 (`rating`/`audienceRating` + their images). On a live server whose agent fills the
-audience slot with IMDb, the listing showed **imdb-only for 40/40 sampled movies** —
+audience slot with IMDb, the listing showed **imdb-only for every sampled movie** —
 no Rotten Tomatoes value anywhere, so a "Rotten Tomatoes audience" protection or chip
 built from the listing alone can never fire on that library shape.
 
@@ -1067,8 +1068,8 @@ carries one typed `Rating` child per provider score, critic and audience separat
 `type="critic" image="rottentomatoes://image.rating.ripe|rotten"` is the Tomatometer,
 `type="audience" image="rottentomatoes://image.rating.upright|spilled"` the audience
 score, plus `imdb://` and `themoviedb://` children (which arrive as `type="audience"`).
-Coverage on the same sample: RT audience 39/40 movies, RT critic 36/40, IMDb and TMDb
-40/40; shows carry the same children in the folder-path batch the scan already fetches.
+Coverage on the same sample: RT audience on all but one movie, RT critic on nine in ten, IMDb and
+TMDb on every one. Shows carry the same children in the folder-path batch the scan already fetches.
 Values are 0-10 like every Plex rating (measured range 2.6–8.9), attributes are exactly
 `(image, type, value)` — no vote counts. `includeRatings=1` on a section listing
 returns **zero** children; the batched metadata read is the only way in.
@@ -1119,18 +1120,18 @@ corroborators for that case, and on a show **neither can fire**:
   passed `file_size=None` by construction, and Plex reports no size on a show Location).
 
 So every such title abstained. Measured on a live library: **0.6% of series and the same
-share of season rows, 6 and 13 of them, 3 titles × 2 instances** — every one of them the only
-titles the operator keeps in both libraries. The failure set is exactly "titles
+share of season rows, a handful of titles, each listed once per instance**. Every one of them was a
+title the operator keeps in both libraries. The failure set is exactly "titles
 duplicated across two enabled show sections"; nothing about the titles themselves
 mattered.
 
 The discriminator that *was* available had been thrown away one function earlier:
 `clients/plex.py` reduced each Location to `to_basename(path)` and discarded the rest of
-the path. Measured across all three: leaf identical, **parent folder different, shared
-suffix depth exactly 1**. Keeping the full path and comparing *trailing segments* (never
-whole paths — the mount roots differ, which is why `to_basename` exists) separates them
-cleanly. Re-running the real resolver over the live library: **ambiguous 6 → 0, all six
-moving into the matched set, and the unmatched count unchanged.**
+the path. Measured across all of them: leaf identical, **parent folder different, shared suffix
+depth exactly 1**. Keeping the full path and comparing *trailing segments* (never whole paths — the
+mount roots differ, which is why `to_basename` exists) separates them cleanly. Re-running the real
+resolver over the live library: **every ambiguous row moved into the matched set, and the unmatched
+count stayed unchanged.**
 
 ⇒ Two rules fall out. A discriminator must not be normalized away *before* the place
 that needs it. And on any split library, the segment **above** the leaf is the only thing
@@ -1298,8 +1299,8 @@ for the section list, one more per section for its item count, and two further c
 show or artist section. Reaper reads three fields from the answer. The item counts those calls
 paid for are all discarded.
 
-Measured against a live pair with Plex idle, `get_libraries` took 3.6s and
-`get_library_names` took 0.01s. Tautulli answers `get_library_names` from its own
+Measured against a live pair with Plex idle, `get_libraries` took a few hundred times as long as
+`get_library_names`. Tautulli answers `get_library_names` from its own
 `library_sections` table in one query. It carries the three fields the scan reads, which are
 the section id, its name and its type.
 
@@ -1784,12 +1785,12 @@ was checked at least one system further out:
   last-played, and distinct-watcher counts exactly under the sync's own skip rules;
   never-played items have no source history either; and the mid-binge guard's exact
   inputs (per-row episode index and completion status, and the per-user
-  max-completed-episode aggregate) matched on every sampled season, 653 rows compared.
+  max-completed-episode aggregate) matched on every sampled season, several hundred rows compared.
 - **Dormancy derivation vs source `added_at`.** For never-played items, the stored
   why-panel phrase equals `(scan time - max(added_at, horizon))` recomputed from
   Tautulli's own metadata, within the two-unit humanize granularity.
 - **IMDb vs the raw `title.ratings.tsv.gz`.** The mirror table is a byte-exact full
-  copy: identical row counts, 500/500 sampled rows exact, all candidate ids exact.
+  copy: identical row counts, every sampled row exact, all candidate ids exact.
   Candidate ids absent from the table were absent from the raw file too (correctly
   `Absent`, never a lookup failure).
 - **Candidates vs live Radarr/Sonarr.** Every movie candidate joined back to its
@@ -1806,15 +1807,14 @@ Anomalies found, every one explained and none an ingest bug:
   plus current live sessions), so "fetch the last page at `recordsTotal - N`" lands
   short of the true end by the number of streams playing at that moment -- which
   *looks* like the oldest rows are missing from the source. A first pass here
-  concluded Tautulli had deleted its three oldest rows and the mirror horizon led the
-  source by 49 minutes; both claims were wrong. Paging past `recordsTotal` returned
-  exactly those three rows, timestamps equal to the mirror's to the second, and each
-  also appears under its item's own `rating_key` history. **The horizon matches the
-  source exactly.** Corollary for the sync itself: page boundaries shift when a stream
-  starts or ends mid-walk, so a row can slip between pages of one sweep; the 2-day
-  incremental overlap and the nightly full re-walk are what absorb that, and the one
-  stray absent old row observed (one row in a six-figure history) is consistent with this and heals
-  on the next sweep.
+  concluded Tautulli had deleted its oldest few rows and the mirror horizon led the source by most
+  of an hour; both claims were wrong. Paging past `recordsTotal` returned exactly those rows,
+  timestamps equal to the mirror's to the second, and each also appears under its item's own
+  `rating_key` history. **The horizon matches the source exactly.** Corollary for the sync itself:
+  page boundaries shift when a stream starts or ends mid-walk, so a row can slip between pages of
+  one sweep; the 2-day incremental overlap and the nightly full re-walk are what absorb that, and
+  the one stray absent old row observed (one row in a six-figure history) is consistent with this
+  and heals on the next sweep.
 - **Upstream metadata drifts under you.** Two titles changed genre lists at the source
   within hours of the scan. Frozen-at-scan facts are the correct behavior, but any
   validation that diffs a snapshot against a live source must budget for source-side
@@ -2114,17 +2114,17 @@ Two general forms, both cheap to check and both missed by a green suite of 2,578
   `facts_as_of(popularity_window_days=365)` left the entire suite green while withdrawing a
   PROTECT and adding 20 points of pressure at coverage 1.0.
 
-## The lab's own fixture decides what a 440-vector sweep can see (2026-07-27)
+## The lab's own fixture decides what a lab sweep can see (2026-07-27)
 
 Stating `Facts.days_since_added` as `Unknown` in `tests/_policy_lab.py` — the only honest
 reading, since a vector records plays and not an arrival date — takes half the outcome matrix
-for `watchers_all_time` out of reach, measured over all 440 vectors:
+for `watchers_all_time` out of reach, measured over every vector:
 
 | rule | outcome |
 | --- | --- |
-| graded keep | `{40.0: 440}` — every vector at the maximum discount |
-| protect `gte 1` | 415 matched, 25 blocked, **0** checked-and-did-not-fire |
-| protect `lte 5` | 268 blocked, 172 checked-and-did-not-fire, **0** matched |
+| graded keep | every vector at the maximum discount, 40.0 |
+| protect `gte 1` | about 94% matched, 6% blocked, **none** checked-and-did-not-fire |
+| protect `lte 5` | about 61% blocked, 39% checked-and-did-not-fire, **none** matched |
 
 The two surviving arms are exactly the outcomes `fields._survives_more_history` lets through as
 already earned. That is the guard working. But "a keep never raises a score" now holds against a
@@ -2219,8 +2219,8 @@ outcomes, and the second is worse than the one that was reported:
   that is gone, with every watch-history protection reporting checked-and-did-not-fire.
 
 Proportions on that library, for calibration rather than alarm: roughly two items in a thousand
-abstained as ambiguous, 14 of them, of which 1 was the disagreement shape, and movies were about
-three fifths of the spine. So the veto arm is rare; the originating arm is invisible from the
+abstained as ambiguous, about one in fourteen of those was the disagreement shape, and movies were
+about three fifths of the spine. So the veto arm is rare; the originating arm is invisible from the
 queue by construction, since a
 phantom bind produces an ordinary-looking condemned row.
 
@@ -2613,10 +2613,10 @@ cannot help: the mirror is faithfully copying rows that are themselves stale.
 items outnumber their distinct guids, and **about one guid in twenty-five sits on more than one
 live rating key** — the same title held twice, HD and [redacted]. A guid does not identify one item, so a
 guid-keyed mirror would pool two separate candidates' plays. `media_key` does separate them:
-of 21 titles present twice, all 21 carry two distinct `media_key`s *and* two distinct rating
-keys. History rows do carry a guid (100% of a 5,000-row window, from
-`session_history_metadata.guid`), and they are almost all `plex://`, so the ids cannot be
-parsed out of them without Plex's side anyway.
+every title present twice carries two distinct `media_key`s *and* two distinct rating keys. History
+rows do carry a guid (every row of a recent sample window, from `session_history_metadata.guid`),
+and they are almost all `plex://`, so the ids cannot be parsed out of them without Plex's side
+anyway.
 
 **Measured against a live library, and it bites.** The instrument: for each movie guid in a
 sample of history rows, ask whether the rating key Plex holds for that guid *right now* is among
@@ -2626,26 +2626,25 @@ the guid has, so an HD play still matches when the 4K listing is the other key.
 
 Sampled three pages of 500 at each decile of a six-figure history, newest to oldest:
 
-| age of play (0% = newest) | movies still in Plex | current key not among their own plays |
-| --- | --- | --- |
-| 0–30% | 654 | **0** |
-| 40% | 133 | 2 (1.5%) |
-| 50% | 131 | 2 (1.5%) |
-| 60% | 134 | 6 (4.5%) |
-| 80–90% | 6 | 3 (small denominator: the oldest pages are nearly all episodes) |
+| age of play (0% = newest) | movies still in Plex whose current key is not among their own plays |
+| --- | --- |
+| 0–30% | **none** |
+| 40% | 1.5% |
+| 50% | 1.5% |
+| 60% | 4.5% |
+| 80–90% | too few movies to read: the oldest pages are nearly all episodes |
 
 Zero among recent plays, rising with age. That gradient is the signature: a key churns when a
 file leaves the library and comes back, so exposure accumulates, and a play recorded last week
 has had no time to be orphaned. Roughly one mid-history movie in twenty is affected here, on a
 server whose operator has never run a deletion through Reaper at all.
 
-**The instrument that found nothing, and why it was the wrong one.** Across 31 stored snapshots
-no `media_key` changed its `plex_rating_key` — zero, across every movie and every season the
-library holds. Read as reassurance that would have been wrong: those snapshots span **6.7 days**
-and every `reap_run` in
-that window is still `PLANNED`, so nothing was deleted and no file came back. The window
-contained none of the trigger. Reaper's own scan history can only see churn it was running
-across; Tautulli's history reaches back years, which is why it could answer.
+**The instrument that found nothing, and why it was the wrong one.** Across a few dozen stored
+snapshots no `media_key` changed its `plex_rating_key` — zero, across every movie and every season
+the library holds. Read as reassurance that would have been wrong: those snapshots span **under a
+week** and every `reap_run` in that window is still `PLANNED`, so nothing was deleted and no file
+came back. The window contained none of the trigger. Reaper's own scan history can only see churn it
+was running across; Tautulli's history reaches back years, which is why it could answer.
 
 ⇒ Hence the shape of the guard: not a remap, which would have to trust a key Plex may have
 reissued to something else, but the one invariant that needs no key at all. All-time watch
@@ -2665,8 +2664,8 @@ counting rows whose dormancy came back unreadable and splitting them by cause:
 
 | population | rows | unreadable dormancy | of those, missing `added_at` |
 | --- | --- | --- | --- |
-| movies, 41 snapshots | six figures | 977 | **0** |
-| seasons, 41 snapshots | five figures | 372 | **0** |
+| movies, every snapshot | six figures | about a thousand | **none** |
+| seasons, every snapshot | five figures | hundreds | **none** |
 
 ⇒ **The arm is reachable and never reached.** Every unreadable dormancy across both populations,
 hundreds of thousands of rows between them, came from an item with no Plex rating key at all (an
@@ -2869,8 +2868,8 @@ Freezing every item's evidence before scoring is what makes a verdict honest, an
 had never been measured. It is **about 4 KB per item per scan**, and it is paid on every item,
 not only the condemned ones: a scan writes one row per movie and per season whatever the verdict.
 So the whole library's storage cost is charged again on every scan, and with nothing deleting old
-scans the database grew without limit — measured at roughly **24 MB per scan for a
-six-thousand-item library**, which is ~8 GB a year scanning nightly and ~200 GB scanning hourly.
+scans the database grew without limit. At that rate a **ten-thousand-item library writes about 40 MB
+per scan**, which is ~15 GB a year scanning nightly and ~350 GB scanning hourly.
 
 **Two JSON columns are two thirds of it**, in equal halves: the frozen `facts_json` and the
 why-panel's `explanation_json`, each averaging about 1.5 KB. The rest is small, with one
@@ -2886,9 +2885,9 @@ Three shapes worth knowing before anyone optimizes this:
   repetitive structured JSON, so compression is far and away the cheapest lever available.
 - **Retention beats both.** Compression and dedup change the *slope*; only a bound changes the
   shape. `services.retention` keeps the newest 30, so the cost stops being a function of how long
-  the install has existed and becomes one of library size alone — about 700 MB for six thousand
-  items, about 2.4 GB for twenty thousand. That is the number to weigh before raising the window,
-  and it is why 30 is a constant rather than an operator setting.
+  the install has existed and becomes one of library size alone — about 120 KB per item, so about
+  1.2 GB for ten thousand items and 2.4 GB for twenty thousand. That is the number to weigh before
+  raising the window, and it is why 30 is a constant rather than an operator setting.
 
 The negative result worth recording: **`VACUUM` after every sweep is not worth its lock.** In the
 steady state a sweep frees one snapshot of thirty, some 3%, and SQLite reuses those pages on the
@@ -2898,11 +2897,11 @@ upgrades.
 
 **And `VACUUM` on its own returns nothing, in WAL mode, while the process is up.** The rewrite
 lands in `reaper.db-wal` and the main file holds its high-water mark until the last connection
-closes — which for a pooled engine means process exit. Measured on the real engine: 23.2 MB of
-data directory before, 23.2 MB after a vacuum that reported success, 0.7 MB once the engine was
-disposed. `PRAGMA wal_checkpoint(TRUNCATE)` after the vacuum reclaimed 22.6 MB of it at once,
-with a reader open. The trap is that every *logical* measure agrees the compaction worked:
-`page_count` falls, `freelist_count` reaches zero, and the vacuum raises nothing, so only a
+closes — which for a pooled engine means process exit. Measured on the real engine: the data
+directory kept its full size after a vacuum that reported success, and shrank about thirtyfold once
+the engine was disposed. `PRAGMA wal_checkpoint(TRUNCATE)` after the vacuum reclaimed nearly all of
+it at once, with a reader open. The trap is that every *logical* measure agrees the compaction
+worked: `page_count` falls, `freelist_count` reaches zero, and the vacuum raises nothing, so only a
 `stat().st_size` over the directory can tell the two apart — which is why the test asserts bytes.
 
 **The vacuum starves a concurrent app write past about 1.2 GB, and that is local NVMe.** Measured
@@ -2912,9 +2911,9 @@ sweep fires: 519 MB vacuums in 1.5 s and the write lands after 1.3 s; 1.2 GB tak
 write lands after 5.3 s; 2.4 GB takes 8.0 s and the write fails with `database is locked` at
 5.7 s. Ordinary API traffic fails alongside it, because `_configure_sqlite`'s first statement is
 `PRAGMA journal_mode=WAL`, which wants the lock too. The number that matters is not 2.4 GB but
-where it sits: `KEEP_SNAPSHOTS` documents 700 MB and 2.4 GB as the *steady state* for a six- and
-a twenty-thousand-item library, so the larger of the module's own two figures already loses on
-the fastest storage an operator could have, and the upgrade drain vacuums a file larger still.
+where it sits: the retention figures above put the *steady state* at about 1.2 GB and 2.4 GB for a
+ten- and a twenty-thousand-item library, so the first sits at the edge and the second already loses
+on the fastest storage an operator could have, and the upgrade drain vacuums a file larger still.
 Hence the caller-side gate in `scheduler.sweep_old_snapshots` (#325).
 
 Two negative results from the same harness, both worth not re-deriving. The failure is a plain
@@ -3114,12 +3113,12 @@ the payload and the per-request decode were not, so both were measured.
 **The payload is O(viewers × seasons)** — three of its members are per-user-per-season maps.
 Measured through the real codec: **1,743 B** for a five-season show with five viewers, **8,987 B**
 for a ten-season show with 25 viewers. On the larger shape at a thousand shows that is 9.0 MB a
-scan and **270 MB** across the 30-snapshot retention window, which sits beside the ~700 MB the
-section above measures for a six-thousand-item library rather than dwarfing it.
+scan and **270 MB** across the 30-snapshot retention window, which sits beside the ~1.2 GB the
+section above projects for a ten-thousand-item library rather than dwarfing it.
 
 **The decode is 0.21 ms per show at that shape**, so ~205 ms for a thousand shows — and the
 simulate request it fronted arrives on a 250 ms debounce while a control is being dragged, on top
-of the 275 ms the movie lane's replay already costs at 3,468 rows. That projection is a ceiling
+of the movie lane's own replay, about 80 µs a row. That projection is a ceiling
 rather than an estimate, and the section below measures the real distribution at a fraction of
 it: the lab shape was the large one.
 
@@ -3136,36 +3135,36 @@ sum.
 `POST /api/policy/simulate` answers one question two ways: tier 1 re-compares the stored scores
 against the new thresholds, tier 2 replays the real engine over the frozen Facts. Tier 2 is exact
 for everything tier 1 covers, so tier 1 is an optimization and #493 asked whether it earns its
-keep. Settled by driving the real route against a `.backup` clone of a live snapshot — 3,469
-movie rows, 2,498 season rows over 985 shows, best of five, warm.
+keep. Settled by driving the real route against a `.backup` clone of a live snapshot, thousands of
+movie and season rows across about a thousand shows, best of five, warm.
 
-| request | tier 1 | tier 2 |
-| --- | --- | --- |
-| movie | 59 ms | 305 ms |
-| TV, season-rule edit | 56 ms | 366 ms |
+| request | tier 2 against tier 1 |
+| --- | --- |
+| movie | about 5x slower |
+| TV, season-rule edit | about 6.5x slower |
 
 **Tier 2 is linear with no knee: 81 µs/row on movies and 133 µs/row on seasons, flat to within
-6% from 433 rows to 27,752.** So the ceiling is set by library size and nothing else, which is
-what makes it decidable rather than arguable: at 4x this install a threshold drag settles in
-~1.2 s, at 8x in ~2.3 s, on top of the 250 ms debounce it already waits out.
+6% from an eighth of this install's rows to eight times them.** So the ceiling is set by library
+size and nothing else, which is what makes it decidable rather than arguable: at fifteen thousand
+movie rows a threshold drag settles in ~1.2 s, at thirty thousand in ~2.4 s, on top of the 250 ms
+debounce it already waits out.
 
-Measured apart rather than subtracted, the row query is 29 ms and 24 ms and the bundle query is
-1.5 ms, which puts the **tier-1 loop at ~9 and ~12 µs/row — 9x and 11x cheaper per row.** The
-gap is per-row, so it widens with the library instead of amortizing.
+Measured apart rather than subtracted, the row query is about half of each tier-1 request and the
+bundle query is a few milliseconds, which puts the **tier-1 loop at ~9 and ~12 µs/row — 9x and 11x
+cheaper per row.** The gap is per-row, so it widens with the library instead of amortizing.
 
 **Tier 1 stays**, and two of the three reasons are not about perceived latency. The replay is a
-Python loop on the event loop, so a 2.3 s replay is 2.3 s of contention for every other request
-on the box; and tier 1 is still the only path that answers a snapshot which froze no Facts at
-all. `tests/test_verdict_agreement.py` therefore stays load-bearing: it is what stands between
+Python loop on the event loop, so a multi-second replay is multi-second contention for every other
+request on the box; and tier 1 is still the only path that answers a snapshot which froze no Facts
+at all. `tests/test_verdict_agreement.py` therefore stays load-bearing: it is what stands between
 the two paths and another §9.
 
 **The season lane's extra cost is the work, not overhead in front of it.** The bundle query is
-1.5 ms of a 366 ms request, 0.4%, so there is nothing left to defer that #502's lazy per-show
-thaw did not already take. Every season-specific cost combined — decode, plan derivation and
-guard replay across 985 shows — is ~130 ms, or ~0.13 ms per show, against a lab estimate for the
-decode *alone* that was 1.6x that. The general shape: **a cost measured on the worst shape you
-can construct projects a ceiling, and reading it as a forecast argues for optimizations the real
-distribution does not need.**
+0.4% of the request, so there is nothing left to defer that #502's lazy per-show thaw did not
+already take. Every season-specific cost combined — decode, plan derivation and guard replay across
+every show — is ~0.13 ms per show, against a lab estimate for the decode *alone* that was 1.6x that.
+The general shape: **a cost measured on the worst shape you can construct projects a ceiling, and
+reading it as a forecast argues for optimizations the real distribution does not need.**
 
 ## An invented XML element renders nothing and reports nothing (2026-08-04)
 
@@ -3235,7 +3234,7 @@ with the pinned baseline deselected:
 
 | mutation | what the triple saw | what the rest of the suite saw |
 | --- | --- | --- |
-| `checked_and_did_not_fire` truncated to one entry | **0 of 440 vectors moved** | one invariant test |
+| `checked_and_did_not_fire` truncated to one entry | **no vector moved** | one invariant test |
 | a below-floor `ARGUES_KEEP` folded to `NOT_APPLICABLE` | no move | one state test |
 | `checked_and_did_not_fire` **reordered**, membership identical | no move | **nothing** |
 
@@ -3273,7 +3272,7 @@ leaves per block where there were 3.
 Two findings from building the whole-library capture, which reads one stored snapshot and runs
 `build_plan` against a throwaway copy of it.
 
-- **The plan covered more items than the scan condemned**: 543 condemned, 592 planned. Not a
+- **The plan covered more items than the scan condemned**, about 9% more. Not a
   bug, and the direction is the surprising part. `effective_condemned` applies the operator's
   overrides on top of the frozen verdicts, so hand reaps *add* to the set while spares subtract,
   and on this library the reaps outnumbered the spares. ⇒ A baseline that pinned only the
@@ -3906,10 +3905,11 @@ The scan tested the watch mirror for EMPTY (`horizon is None`) and for STALE (`l
 past `MIRROR_STALE_AFTER`). A mirror that is populated, synced an hour ago, and holding a third
 less than the source passed both and produced a snapshot marked `degraded = 0`.
 
-Measured on a 425,604-row history restored from another instance: the mirror held 274,992 rows,
-65%, and the missing rows were a clean cut at the old end rather than scattered gaps. Against the
-previous scan, with `policy_hash`, `scoring_hash` and `evidence_hash` all identical, 245 titles
-came off the condemned list, 2.17 TB. Coverage on them fell from 10000 bp to 1137 and 6408.
+Measured on a six-figure history restored from another instance: the mirror held 65% of its rows,
+and the missing rows were a clean cut at the old end rather than scattered gaps. Against the
+previous scan, with `policy_hash`, `scoring_hash` and `evidence_hash` all identical, hundreds of
+titles and terabytes of files came off the condemned list. Coverage on them fell from 10000 bp to
+1137 and 6408.
 
 **The engine was right and the snapshot was wrong.** An unsigned score over a fixed denominator
 can only fall as evidence goes missing, so a shorter mirror produces a smaller condemned set by
@@ -3919,28 +3919,28 @@ had judged on partial evidence.
 **Three things conspire, and each is individually correct.** Backups exclude the mirror on
 purpose (`backup.py` writes `"cache_db": False`), so a restore leaves it behind. Every sync after
 that is incremental, and an incremental walk's paging total is the size of its own increment, so
-it completes correctly against `of=266` while 150,604 older rows are absent. And `synced_at` is
-stamped by `_check_regression` BEFORE the walk, so the staleness clock reads fresh the whole
-time. No single component is at fault, which is why nothing caught it.
+it completes correctly against an `of=` total in the hundreds while 35% of the history is absent.
+And `synced_at` is stamped by `_check_regression` BEFORE the walk, so the staleness clock reads
+fresh the whole time. No single component is at fault, which is why nothing caught it.
 
 **The tolerance is measured, not guessed, and an equality would have been wrong.** A play in
 progress is counted by the source and deliberately skipped by the ingest, so the mirror can never
-equal the total: the full sweep ended `inserted=425596` against `of=425604`, with
-`history.rows_skipped live=8`. The legitimate gap was 0.002% and the defect was 35%, three
+equal the total: the full sweep ended a handful of rows short of `of=`, and `history.rows_skipped
+live=` counted every one of them. The legitimate gap was 0.002% and the defect was 35%, three
 orders of magnitude apart. A percent with an absolute floor sits between them, and the floor is
 what keeps a handful of live plays from degrading a scan on a small history.
 
 ## A page is not free, and a bound in pages is not a bound in rows (2026-08-11)
 
 The history walk asked Tautulli for 25,000 rows a page on a written claim that a 25k page costs
-about what a 1k page costs, so large pages were strictly better: 17 requests instead of 422. The
-claim is false. On a six-figure history each 25k page spent 60-80% of the client's 30s read
-budget, and the same instance answering roughly 1.8x slower timed out on the first page. The
+about what a 1k page costs, so large pages were strictly better: about a twenty-fifth as many
+requests. The claim is false. On a six-figure history each 25k page spent 60-80% of the client's 30s
+read budget, and the same instance answering roughly 1.8x slower timed out on the first page. The
 walk then aborted, and since nothing retries before the next cron slot, a persistently slower
 instance never completed another sweep (#780).
 
 **The request count was the wrong thing to optimize.** What a page costs is time, and the budget
-it is spent against is fixed. Trading 422 cheap requests for 17 expensive ones bought nothing
+it is spent against is fixed. Trading many cheap requests for a few expensive ones bought nothing
 measurable and spent the entire margin, so the sweep's survival came to rest on the source never
 getting slower. `transient_retry` cannot help: it re-sends the identical oversized request
 against the same budget.
@@ -3978,17 +3978,17 @@ from being reversible by whoever receives it: the id IS the title.
 `originally_available_at`, and `quality` has a near-equivalent in `video_resolution`
 (a different vocabulary: "1080" where Sonarr says "Bluray-1080p").
 
-**A TV section's sweep reports no size at all.** 0 of 200 rows carried a `file_size`,
-against 200 of 200 in a movie section, and re-ordering the sweep by `file_size` did not
-change that. An episode's size lives only in `get_metadata(episode)`, under
-`media_info[0].parts[0].file_size`; `get_children_metadata` returns neither `media_info` nor
-`file_size` on its children. Totalling seasons that way costs one call per episode, roughly
-25,000 for a 990-show section. So the dump carries a null season size, which reads as
-"could not measure" rather than as zero, and TV size signals stay untestable from it.
+**A TV section's sweep reports no size at all.** No sampled row carried a `file_size`, against every
+sampled row in a movie section, and re-ordering the sweep by `file_size` did not change that. An
+episode's size lives only in `get_metadata(episode)`, under `media_info[0].parts[0].file_size`;
+`get_children_metadata` returns neither `media_info` nor `file_size` on its children. Totalling
+seasons that way costs one call per episode, tens of thousands for a section of about a thousand
+shows. So the dump carries a null season size, which reads as "could not measure" rather than as
+zero, and TV size signals stay untestable from it.
 
 **Season structure is cheap by comparison.** One call per show for its seasons, one per
-season for the episode count that tells "part-way through" from "finished". Measured at 2.1
-seasons per show, that is about 3,000 calls for the same 990-show section, a few minutes.
+season for the episode count that tells "part-way through" from "finished". Measured at about two
+seasons per show, that is about three calls per show, a few minutes for the same section.
 
 **The endpoints volunteer far more identity than the field names suggest.** A `get_history`
 row carries `ip_address`, `user`, `friendly_name`, `machine_id`, `platform`, `player`,
@@ -4000,11 +4000,11 @@ fields onto fresh dicts instead, and its test asserts the absent values rather t
 present keys: a right-keys test passes just as well when a future Tautulli adds a field.
 
 **A history page costs the same at 25,000 rows as at 1,000, so the page size sets the whole
-runtime.** Measured against a live instance holding 425,983 rows: a page of 1,000 took 14.7s
-and one of 50,000 took 20.7s. Nearly all of that is fixed per request. At 1,000 the walk is
-426 requests and 105 minutes; at 25,000 it is 18 requests and 4 minutes. Deep offsets are
-NOT the cause, which was the obvious guess and was measured too: offset 400,000 cost 14.5s
-against 12.3s at offset 0.
+runtime.** Measured against a live instance with a six-figure history: a page of 50,000 took about
+1.4x as long as a page of 1,000. Nearly all of the cost is fixed per request. At 25,000 a page the
+walk makes about a twenty-fifth of the requests it makes at 1,000, and finishes about 25x sooner.
+Deep offsets are NOT the cause, which was the obvious guess and was measured too: a page near the
+end of the history cost about 1.2x one at offset 0.
 
 **That does not mean `history_sync.PAGE_SIZE` should be raised on its own, and the difference
 is the read budget, not the row count.** The sweep sat at 5,000 with a 30s client budget,
@@ -4022,16 +4022,16 @@ answer to a browser were bound to one number. That is why #780 could only be fix
 side. `_request` now takes an optional `read_timeout` that widens the read leg for one call, the
 sweep passes 60s, and `PAGE_SIZE` is back at 25,000.
 
-**Re-measured through Reaper's own client against a live instance at 426,018 rows**, which is
-the same instance the dump tool measured through stdlib `urllib` and roughly the same shape:
-1,000 rows 4.4s, 5,000 6.5s, 25,000 8.4s, 50,000 12.9s. Deep offsets cost nothing extra here
-either: 25,000 rows at offset 401,017 took 8.6s against 8.4s at offset 0.
+**Re-measured through Reaper's own client against the same live instance**, which the dump tool
+measured through stdlib `urllib`, and roughly the same shape. Against a page of 1,000 rows, 5,000
+cost about 1.5x, 25,000 about 1.9x, and 50,000 about 2.9x. Deep offsets cost nothing extra here
+either: a 25,000-row page near the end of the history cost within 3% of one at offset 0.
 
 **Driven end to end rather than extrapolated**, a real `sync(full=True)` into a throwaway mirror,
-the two page sizes run back to back against the same instance: **704s at 5,000 and 237s at
-25,000**, 86 requests against 18, both landing the same 426,021 rows with no shrink. Worth
-measuring rather than adding up per-request costs, which the ingest of 426k rows sits underneath
-and which put the estimate out by a third in both directions.
+the two page sizes run back to back against the same instance: **25,000 a page took about a third of
+the time 5,000 took**, with about a fifth of the requests, both landing the same rows with no
+shrink. Worth measuring rather than adding up per-request costs, which the ingest of a six-figure
+history sits underneath and which put the estimate out by a third in both directions.
 
 **The 60-80%-of-30s figure from #780 did not reproduce, and the number was not raised on that
 basis.** A 25k page measures at 28% of a 30s budget on this instance today. Something differed
@@ -4041,15 +4041,15 @@ retire it.
 
 **The library sweep is not the same question, measured rather than assumed** (rule 72).
 `get_library_media_info` returns a whole section in one page well under a second: the largest
-section on that instance is 3,430 rows at 0.2s, where the history table is six figures. Its
-1,000-row page costs 4 requests, so `library_index._SPINE_PAGE_SIZE` is left alone.
+section on that instance is four figures, where the history table is six figures. At 1,000 rows a
+page it costs a handful of requests, so `library_index._SPINE_PAGE_SIZE` is left alone.
 
 ## A faster page made an overlap worse, not better (2026-08-15)
 
 `history_sync.sync` has two callers on independent schedules, the scan's incremental sync and
 the full sweep, and nothing serialized them. The page-size change above is what made that
-matter: one page's `INSERT OR REPLACE` holds the cache write lock **129ms at 5,000 rows and
-1,876ms at 25,000**, against the 5s `busy_timeout` every app connection carries. The margin went
+matter: one page's `INSERT OR REPLACE` holds the cache write lock **about 15x longer at 25,000 rows
+than at 5,000**, against the 5s `busy_timeout` every app connection carries. The margin went
 from 39x to 2.7x on an SSD, and a data directory that refuses WAL has readers waiting on that
 write too. A change measured as 3x faster moved a second number 14x the wrong way, and only
 looking for it found it.
@@ -4058,8 +4058,8 @@ looking for it found it.
 sweep while a scan runs is the obvious shape, and one maintenance job already does it. But the
 sweep is the thing that catches a backdated play, the scan cron belongs to the operator, and a
 job that yields whenever another is running can silently yield forever. That is #780's loss
-reached from the other side. So the second caller waits instead, bounded by a sweep that is now
-237s rather than 704s: the perf change is what makes waiting cheap enough to choose.
+reached from the other side. So the second caller waits instead, bounded by a sweep that now takes a
+third of the time: the perf change is what makes waiting cheap enough to choose.
 
 **Cadence: every three days, not nightly.** A backdated row needs someone to import or edit
 history inside Tautulli, which is not something that happens on a schedule, and the incremental
@@ -4081,23 +4081,22 @@ parked either way. This test passed with the lock deleted until it ran the same 
 nothing in flight and asserted arrival first (rule 119).
 
 **`get_history` groups consecutive plays unless told not to, and the default is what a
-caller that says nothing gets.** Asking without `grouping=0` returned 309,013 rows on an
-instance holding 425,983: a quarter of the history folded away, with the run reporting
-success and no other sign. The folded rows are exactly the ones a rewatch is counted from,
-so a grouped dump does not merely lose rows, it reports a habitual rewatcher as a single
-viewing, which is the one signal this dump exists to validate. `clients/tautulli.py` passes
-`grouping=0` and always has; the dump tool did not, and nothing caught it until the row
-count was compared with the mirror by hand. It now asks the server for its own total first
-and records both numbers in the dump, because no test against a fake can find the next
-member of this class.
+caller that says nothing gets.** Asking without `grouping=0` returned about 73% of the instance's
+rows: a quarter of the history folded away, with the run reporting success and no other sign. The
+folded rows are exactly the ones a rewatch is counted from, so a grouped dump does not merely lose
+rows, it reports a habitual rewatcher as a single viewing, which is the one signal this dump exists
+to validate. `clients/tautulli.py` passes `grouping=0` and always has; the dump tool did not, and
+nothing caught it until the row count was compared with the mirror by hand. It now asks the server
+for its own total first and records both numbers in the dump, because no test against a fake can
+find the next member of this class.
 
 **Roughly two fifths of a mature library's watch history is about media it no longer
-holds.** On the first real library this ran against: 2,240 of 5,792 distinct watched movies
-(39%) and 813 of 1,752 watched shows (46%) had no current item to join to. Tautulli keeps a
-play after the file goes, and a re-added file gets a new key while its old plays stay under
-the old one, and from a dump those two are indistinguishable. This is not a fault and it is
-not the 1.5% to 4.5% figure recorded elsewhere here, which counts something narrower
-(mid-history titles whose plays are unreachable *while the title is still on disk*).
+holds.** On the first real library this ran against, 39% of distinct watched movies and 46% of
+watched shows had no current item to join to. Tautulli keeps a play after the file goes, and a
+re-added file gets a new key while its old plays stay under the old one, and from a dump those two
+are indistinguishable. This is not a fault and it is not the 1.5% to 4.5% figure recorded elsewhere
+here, which counts something narrower (mid-history titles whose plays are unreachable *while the
+title is still on disk*).
 
 It decides what a dump can be asked. Any signal measured over items still present is
 answering a question about the survivors, and on a library that has been reaped for years
@@ -4130,15 +4129,15 @@ menu anchored inside it, independent of what the menu holds. Reach for the porta
 
 ## A title is in one collection, but a library holds hundreds of them (2026-08-15)
 
-Measured on one real library of 5,984 scanned items, which #816's plan asked for before
+Measured on one real library of several thousand scanned items, which #816's plan asked for before
 committing to the chip's shape:
 
 | | |
 |---|---|
-| Titles in at least one collection | 994, 16.6% |
+| Titles in at least one collection | 16.6% |
 | Collections per such title | median 1, mean 1.04, max 4 |
-| Titles in exactly one | 967 of 994, 97.3% |
-| Distinct collections | 387 |
+| Titles in exactly one, of those | 97.3% |
+| Distinct collections | hundreds, about one per 15 scanned items |
 | Members per collection, as Plex reports it | median 2, max 25 |
 
 **The chip's design holds.** It renders one collection and hides the rest behind a caret, on the
@@ -4147,7 +4146,7 @@ and the worst case is four. The plan said that a median of five would earn the p
 search; at a median of one it does not.
 
 **The distribution is the opposite of what the suggestion list assumed.** Few collections per
-title, but 387 distinct ones against tens of genres, so a shared 200-value cap on
+title, but hundreds of distinct ones against tens of genres, so a shared 200-value cap on
 `vocabulary_values` would have dropped roughly half the collection set. The list is ranked by how
 many titles carry a value, so a truncation takes the rarest, which is the specific shelf someone
 goes looking for.
@@ -4156,20 +4155,21 @@ goes looking for.
 picked from one of them is wrong about the other. The number that sizes a *card* is not the
 number that sizes a *picker*.
 
-**Reaper's own "Leaving Soon" shelf appears as a collection**, at 18 members here, because it is
+**Reaper's own "Leaving Soon" shelf appears as a collection**, because it is
 a Plex collection like any other. That is left as-is: it is a real shelf, and one chip covering
 every library's leaving-soon titles is arguably useful. Whether a shelf Reaper itself maintains
 should be offered as navigation is still open.
 
 ## A Plex read costs a request, not a payload (2026-08-15)
 
-The collections pass asked each collection for its children. On one live library that was 397
-requests, 667 seconds of Plex time and 93% of everything the scan asked Plex for, running 8 at a
-time beside the GUID sweep, which is why a 126 ms read was taking 7 seconds mid-scan.
+The collections pass asked each collection for its children. On one live library that was one
+request per collection and 93% of all the Plex time the scan used, running 8 at a time beside the
+GUID sweep, which is why a read that normally answered in about a tenth of a second took over fifty
+times longer mid-scan.
 
 | Read | Cost |
 |---|---|
-| `/library/collections/{key}/children`, 20 of them holding 41 members between them | 1,013 ms each |
+| `/library/collections/{key}/children`, 20 of them, about two members each | 1,013 ms each |
 | the same 20 with `excludeElements` stripping the payload | 960 ms each |
 | `/library/metadata/<400 ids>` | 4,546 ms |
 | the same 400 ids with `excludeElements` | 2,648 ms |
@@ -4177,20 +4177,20 @@ time beside the GUID sweep, which is why a 126 ms read was taking 7 seconds mid-
 **A near-empty response costs about what a full one does, so the cure for N requests is never a
 smaller N-th response.** Stripping a children read saved 5%; asking a different question saved
 99%. Membership lives on each member as a `collection` tag, so one batched metadata read per 400
-items answers a whole library: 10 requests against 395. Payload trimming is worth something only
-where the request count is already floored, which is where the 42% above lands.
+items answers a whole library in about a fortieth of the requests. Payload trimming is worth
+something only where the request count is already floored, which is where the 42% above lands.
 
 **The section listing carries the same tags and drops most of them.** `/library/sections/{k}/all`
-reported 8 of the 105 tags the metadata read returned for the same 400 items, and 96 tagged rows
-of 3,461 against a true 1,012 memberships. Never a wrong tag, only a missing one, so a sweep that
-parsed the listing for free would have shipped as "some titles lost their chip" and read as a
-Plex quirk rather than as a read that cannot answer this.
+reported fewer than one in ten of the tags the metadata read returned for the same 400 items, and
+across the whole section it tagged under a tenth of the true memberships. Never a wrong tag, only a
+missing one, so a sweep that parsed the listing for free would have shipped as "some titles lost
+their chip" and read as a Plex quirk rather than as a read that cannot answer this.
 
-**What the tags cannot see, `childCount` gives away.** Item tags accounted for 1,020 of 1,029
-declared memberships. The gap was one collection holding objects the section listing never lists;
-a smart collection is a saved filter and leaves no tag either. Comparing each collection's tag
-count against Plex's own `childCount` finds both without asking which it is, and 2 collections of
-397 fell back to their own read. The `smart` attribute could not have done it: it is absent from
+**What the tags cannot see, `childCount` gives away.** Item tags accounted for 99% of declared
+memberships. The gap was one collection holding objects the section listing never lists; a smart
+collection is a saved filter and leaves no tag either. Comparing each collection's tag count against
+Plex's own `childCount` finds both without asking which it is, and about one collection in two
+hundred fell back to its own read. The `smart` attribute could not have done it: it is absent from
 the listing on a server with no smart collection, so a pass keyed on it could not be shown to
 work at all.
 
@@ -4199,64 +4199,65 @@ the only lever is asking fewer times.
 
 ## What the shipped defaults do on somebody else's library (2026-08-16)
 
-The first foreign dump, 1,904 movies, 729 shows, 2,397 seasons, 84,235 plays, 52 users and
-ten and a half years of watch history. Run through `judge_facts` and `plan_series_prune`
+The first foreign dump held a few thousand movies and seasons, five figures of plays, a few dozen
+users and about a decade of watch history. Run through `judge_facts` and `plan_series_prune`
 themselves rather than a copy of them, under `DEFAULT_MOVIE_POLICY` and `DEFAULT_TV_POLICY`.
 The rewatch curve is in `docs/SIGNALS.md`. What follows is everything else.
 
-**The engine held. 621 of 1,904 movies condemned, 73 of 2,397 seasons.** No season came from
+**The engine held. About a third of movies condemned, and 3% of seasons.** No season came from
 a show anyone had watched in the past year, and the condemned seasons had a median dormancy
 of seven years. Nothing crashed, no dormancy came out negative, and no item past the dormancy
 floor still had a watcher inside the popularity window.
 
 **Coverage read 1.0 for every single item, so the coverage floor never decided anything.**
-That is what a ten-year mirror does. It also means this library exercised none of the reach
-code that a shallow Tautulli would, so `history_shortfall` and `lifetime_shortfall` stayed
-almost silent. The keep-rule conflict detector was the exception, holding 343 of 779 prunable
-seasons across 126 shows for a human, and only 126 of those conflicts came from the reach.
+That is what a decade-deep mirror does. It also means this library exercised none of the reach code
+that a shallow Tautulli would, so `history_shortfall` and `lifetime_shortfall` stayed almost silent.
+The keep-rule conflict detector was the exception, holding 44% of prunable seasons for a human, and
+only about a third of those conflicts came from the reach.
 
-**The popularity gate protected 34 of 1,904 movies.** Its floor is three distinct watchers in
-a year, and 30 of the 52 users watched anything at all in that window, so the bar asks for a
+**The popularity gate protected under 2% of movies.** Its floor is three distinct watchers in a
+year, and under three in five users watched anything at all in that window, so the bar asks for a
 tenth of the active audience on one title. On this server it is close to inert. The bar is an
 absolute count and nothing scales it to how many people are actually watching, which is worth
 knowing before reading a why-panel that reports it as checked.
 
 **The score has little room left once dormancy saturates.** `UNWATCHED` tops out at 1,825
-days, and 642 of these films are past that, so 430 of the 537 condemned in the backtest sat
-in a single five-point band. Moving `condemn_at` from 70 to 90 drops the condemned set from
-537 to 434. An operator on a deep history is tuning a much blunter control than the slider
-suggests.
+days, and about a third of these films are past that, so four in five of the films condemned in the
+backtest sat in a single five-point band. Moving `condemn_at` from 70 to 90 shrinks the condemned
+set by only about a fifth. An operator on a deep history is tuning a much blunter control than the
+slider suggests.
 
 **Regret concentrates at the threshold, not across it.** In the backtest the films scoring 70
 to 79 were played again 16.7% of the time, against 7.2% for the bulk at 90 and above. The
-score is ordering correctly, and the default cut admits its worst cohort. 48 films, so this
-is a direction rather than a number.
+score is ordering correctly, and the default cut admits its worst cohort. The cohort is a few dozen
+films, so this is a direction rather than a number.
 
 ⇒ The defaults are safe on a second library and they are not tuned for it. Read every
 absolute threshold in the shipped policy as one server's number.
 
 ## `watched_status` has five values, and two of them were the whole model (2026-08-16)
 
-Measured on the first foreign library to reach us, a `tautulli_anon_dump.py` dump of 2,633
-titles and 84,235 plays. Tautulli's `watched_status` is a quantized fraction of the operator's
-own watched-percent threshold, so a row arrives as 0, 0.25, 0.5, 0.75 or 1. Cross-tabbed
-against `percent_complete` on 63,103 episode rows, the quantization is what it looks like: 0.75
-sits at 70-90% watched, 0.5 at 40-60%, 0 at 0-20%. **8,997 rows, 14.3%, carried one of the
+Measured on the first foreign library to reach us, a `tautulli_anon_dump.py` dump of a few thousand
+titles and five figures of plays. Tautulli's `watched_status` is a quantized fraction of the
+operator's own watched-percent threshold, so a row arrives as 0, 0.25, 0.5, 0.75 or 1. Cross-tabbed
+against `percent_complete` on every episode row, the quantization is what it looks like: 0.75 sits
+at 70-90% watched, 0.5 at 40-60%, 0 at 0-20%. **14.3% of rows carried one of the
 three middle values.**
 
 `season_scan.season_watch_stats` modeled two of the five. Its position query bucketed a play as
 completed (`= 1`) or unreported (`IS NULL`), and the middle three raised neither column, so a
 viewer whose finale stopped at 0.75 recorded a confident position one episode short. The
 fail-closed skip that exists for exactly that case reads `max_unfinished > max_ep` and never
-fired, because the row was invisible to both sides of the comparison. 212 of 3,691 positions
-read low on that library, 50 of them viewers who had reached the season's last episode (#825).
+fired, because the row was invisible to both sides of the comparison. About 6% of positions read low
+on that library, and about a quarter of those were viewers who had reached the season's last episode
+(#825).
 
 **The harm is not a protection that fails to fire, it is one aimed at the wrong season.**
 `sequential_protections` reads "finished season m" as ready-for-m+1 and anything less as
 still-on-m, so an under-read position holds the season the viewer has just finished and
 releases the one they are about to start. The released season is by construction the one with
 old or no plays of its own, which is the one that scores high enough to be reaped. Re-run over
-the same dump the fix holds 4 more seasons and moves no verdict, because keep-last-2 and the
+the same dump the fix holds a handful more seasons and moves no verdict, because keep-last-2 and the
 dormancy floor happened to cover them there.
 
 **The same failure had already been fixed here once, for a different value.** 0c87f28 closed it
@@ -4344,13 +4345,13 @@ transcribed the sentence would have agreed with the wrong renderer.
 Three full sweeps in a row failed on the last page with `HTTP 500 for GET /api/v2`, after the
 page size and the read budget had both been changed for #780. Neither could have mattered: a 500
 is not a timeout, and the walk raised on it at once. Reproduced through Reaper's own client
-against a live instance at 427,096 rows, then bisected by offset.
+against a live instance with a six-figure history, then bisected by offset.
 
 **Two rows, both undated, and neither of them history.** Ascending by date, `start=0` answers
 500 and `start=2` answers 200. `after=1970-01-02` excludes both rows and the crash with them,
-and nothing in that history is dated before 2018. The first reading was two undated history
-rows, and raw SQL through the `sql` command refuted it: `session_history` held 427,094 rows,
-every `started` an integer, where the API reported 427,096. The two extra rows were in
+and nothing real in that history is dated anywhere near 1970. The first reading was two undated
+history rows, and raw SQL through the `sql` command refuted it: `session_history` held two rows
+fewer than the API reported, every `started` an integer. The two extra rows were in
 `sessions`, Tautulli's temporary table of plays in progress: no `started`, no `rating_key`, no
 `media_type`, no `user_id`, state `playing`, last touched in a window when the operator's
 Tautulli was being OOM-killed. `get_history` appends that table to its listing as activity
@@ -4361,7 +4362,7 @@ errors"}`, Tautulli's uncaught-exception path for an API command, and its traceb
 its `after` filter excludes an undated row either way.
 
 **Dated to a one-day window by the sweep log, then to the hour by the rows.** The 08-19 sweep
-completed at 426,726 rows and the 08-20 sweep was the first 500, so the rows appeared between
+completed and the 08-20 sweep was the first 500, so the rows appeared between
 those two runs. Their `stopped` timestamps sit inside that window. Before that there was nothing
 to hit, which is why earlier tests of the same job passed.
 
@@ -4370,15 +4371,15 @@ in progress arrives as, so it now asks with `include_activity=0` and the probe c
 rows the walk reads. The executor's per-item re-ask keeps Tautulli's default on purpose: a play
 in progress there reads as played since approval, which spares.
 
-**Measured through the step-over alone, a real `sync(full=True)` into a throwaway mirror**: 452s
-and 53 requests, against 237s and 18 for the clean sweep measured on 08-14. The halving and the
-doubling back cost 34 requests for two adjacent rows, about 6.5s each at that offset, so a bad
+**Measured through the step-over alone, a real `sync(full=True)` into a throwaway mirror**: about
+twice the time and three times the requests of the clean sweep measured on 08-14. The halving and
+the doubling back cost 34 requests for two adjacent rows, about 6.5s each at that offset, so a bad
 row costs roughly two minutes of sweep. A true bisect that remembered the far end of the failing
-window would halve that (18 requests simulated) and was not written: the job runs every three
-days, the fix belongs at the source, and `MAX_UNSERVABLE_ROWS` bounds the worst case at 20 rows.
-**Through the final walk, with activity left out**: 194s, 427,096 rows, none skipped, 19
-requests, and `inserted` equal to `fetched` on every page where every earlier run had fetched
-and dropped the six plays in progress.
+window would halve that (18 requests simulated) and was not written: the job runs every three days,
+the fix belongs at the source, and `MAX_UNSERVABLE_ROWS` bounds the worst case at 20 rows. **Through
+the final walk, with activity left out**: faster than the clean sweep, every row landed, none
+skipped, one request more than the clean sweep, and `inserted` equal to `fetched` on every page
+where every earlier run had fetched and dropped the plays in progress.
 
 ⇒ A page that fails at every size is not a size problem. Ask what is IN the page before
 changing how much of it is asked for, and bisect by offset against the live source: the log says
@@ -4501,13 +4502,13 @@ so the key is always present even when no caller supplied a value.
 
 `scripts/delete_threshold_ratio_measure.py` replays a library at a one-year cutoff, scores
 every title with the shipped `UNWATCHED` signal through the real engine, and counts who came
-back in the following year. Two libraries measured: the live data dir (7.6 years of history
-before the cutoff) and the anonymized second library from `docs/SIGNALS.md`'s backtest (9.5
-years). Both qualify on the criteria the script checks: a year of history before the cutoff
+back in the following year. Two libraries measured, each with many years of history before the
+cutoff: the live data dir and the anonymized second library from `docs/SIGNALS.md`'s backtest. Both
+qualify on the criteria the script checks: a year of history before the cutoff
 and cohorts of 30 or more.
 
-- **The score-to-mistake curve is nearly flat.** On the live library, flagged titles fall
-  from 774 at threshold 60 to 374 at 95, but the mistake rate holds at 1 comeback per 8 to
+- **The score-to-mistake curve is nearly flat.** On the live library, flagged titles roughly halve
+  from threshold 60 to 95, but the mistake rate holds at 1 comeback per 8 to
   10 cleared across the whole range. On the second library, the played-before lane moves
   from 1-per-11 to 1-per-12 and the never-played lane sits at 1-per-17 everywhere. Raising
   the threshold shrinks how much is flagged. It barely changes how often a flagged title
@@ -4537,14 +4538,14 @@ cutoff, the live pair's is titles whose only pre-cutoff plays were completed. Bo
 pool only within `REWATCH_BLOCK_FLOOR_N`-sized (30+) dormancy-age bands.
 
 - **The pooled lift sits an order of magnitude under the stop gate on both libraries.** The
-  dump pools one band (47 abandoned titles against 927 control), lift +0.021. The live pair
-  pools two bands (78 against 181), lift +0.012. Neither clears the 0.05 bar this
-  measurement was built to test.
+  dump pools one band (a few dozen abandoned titles against a control about twenty times larger),
+  lift +0.021. The live pair pools two bands (under a hundred against a control a bit over twice
+  that), lift +0.012. Neither clears the 0.05 bar this measurement was built to test.
 - **Both libraries lean the same direction, barely.** Abandoners came back slightly more
   often than their matched control on both sources, never less. If there is a real effect it
   argues keep, not delete, but it is too small to act on.
 - **Most of the population is too small a cohort to trust.** The abandoned cohort itself is
-  rare: 121 titles on the dump, 148 on the live pair, out of thousands scored. Five of the
+  rare: a hundred or so titles on each library, out of thousands scored. Five of the
   dump's six dormancy bands and four of the live pair's six sat under the 30-title floor and
   were excluded from the pooled verdict, several swinging by 0.03 to 0.11 on cohorts of a
   dozen or two titles.
@@ -4593,18 +4594,18 @@ count-delta gate is consulted at all. It is also more work for Plex, since it wa
 directory in the library rather than the handful the run emptied. One request, more scanning,
 and an unbounded blast radius.
 
-**Rolling up the folder tree is the bounded middle.** A reap of 531 items sent 531 path
-refreshes, one per movie folder and one per season folder. Plex ran them one at a time for 37
-minutes. The 287 season folders sat under 135 show folders. All 244 movie folders sat directly in
-one flat Movies root. The flush replaces queued folders with their parent when this run deletes
-at least half of what is on disk directly under it. The parent must be strictly inside both a Plex
-location and an *arr root folder. The count comes from the *arr's `filesystem` listing, never from
-its library, because disk and library disagree. One measured Radarr root held 3390 folders on disk
-against 3413 movies, plus 3 loose files, and its root folder listed 13 unmapped folders. One show
-folder held 5 folders against 4 seasons with files. Every unmanaged entry counts as kept, since
-Plex empties its trash after each scan and loses any title the scan cannot see. Reaper never sends
-a Plex location or an *arr root. A flat movie root never rolls up. A library with letter or
-genre folders rolls up further.
+**Rolling up the folder tree is the bounded middle.** A reap of a few hundred items sent one path
+refresh per movie folder and one per season folder. Plex ran them one at a time, a few seconds each.
+The season folders sat about two to a show folder. Every movie folder sat directly in one flat
+Movies root. The flush replaces queued folders with their parent when this run deletes at least half
+of what is on disk directly under it. The parent must be strictly inside both a Plex location and an
+*arr root folder. The count comes from the *arr's `filesystem` listing, never from its library,
+because disk and library disagree. One measured Radarr root held slightly fewer folders on disk than
+movies in its library, plus a few loose files, and its root folder listed a handful of unmapped
+folders. One show folder held one more folder than it had seasons with files. Every unmanaged entry
+counts as kept, since Plex empties its trash after each scan and loses any title the scan cannot
+see. Reaper never sends a Plex location or an *arr root. A flat movie root never rolls up. A library
+with letter or genre folders rolls up further.
 
 **`LibrarySection.totalSize` is a plexapi `cached_data_property`, on a section object plexapi
 also caches for the life of the connection.** So the trash gate's before-count and
@@ -4619,11 +4620,11 @@ one unbounded request costs more and risks more.
 
 ## Plex queues one "Scanning" activity per refresh and runs them one at a time (2026-09-29)
 
-A reap of about 530 items sent 531 path refreshes in 3 seconds. Plex registered one activity
-titled exactly `Scanning` per refresh, 532 in all, and ran them one at a time for 37 minutes.
+A reap of a few hundred items sent its path refreshes within seconds. Plex registered one activity
+titled exactly `Scanning` per refresh, and ran them one at a time, a few seconds each.
 
-- **`GET /activities` never goes quiet as a whole.** It also lists unrelated work, about 20
-  of type `provider.subscription.refresh` titled `Refreshing Sub`. Only `title == "Scanning"`
+- **`GET /activities` never goes quiet as a whole.** It also lists unrelated work, such as
+  `provider.subscription.refresh` entries titled `Refreshing Sub`. Only `title == "Scanning"`
   ends.
 - **A quiet read is not proof.** Between two queued scans there can be a gap with no
   `Scanning` activity. Right after the refreshes are sent, Plex may not have started yet.
@@ -4664,7 +4665,7 @@ counts requests whose path has no static file extension, and `http-probing` coun
 ## Sonarr's bulk file delete outlives a 30-second read budget (2026-09-29)
 
 A live reap marked one season failed with "Timed out waiting for an answer". Sonarr deleted it
-anyway. A re-read after the run found none of its 52 episode files.
+anyway. A re-read after the run found none of its episode files.
 
 - **`DELETE /api/v3/episodefile/bulk` answers only after the files are gone.** Across one
   reap the call took 0.5 to 17 seconds per season, rising with the file count. The season that
@@ -4682,12 +4683,12 @@ anyway. A re-read after the run found none of its 52 episode files.
 
 A fixed read limit cannot fit a delete that takes 5 to 18 seconds today and more on a slow disk.
 
-- **`GET /api/v3/system/status` stays fast during a bulk delete.** All 45 pings, one every
+- **`GET /api/v3/system/status` stays fast during a bulk delete.** Every ping, one every
   2 seconds, answered 200 in 7 to 25 ms while the same instance spent 5 to 18 seconds per
   season delete.
 - **Progress is visible from outside.** A season's episode-file count fell by 1 to 3 per 2
   seconds during its delete.
-- **Radarr deletes are short with the recycle bin off.** 244 calls, median 69 ms, max 0.7 s.
+- **Radarr deletes are short with the recycle bin off.** Across one reap, median 69 ms, max 0.7 s.
 - **The fix.** A delete waits while a ping every 10 seconds is answered. Three misses in a row
   count as no answer. A 30-minute ceiling stops an instance that pings but never finishes.
 
@@ -4695,9 +4696,9 @@ A fixed read limit cannot fit a delete that takes 5 to 18 seconds today and more
 
 - **The scan starts 2 seconds after the trash empties.** Plex deletes the titles in the
   background, so some vanish between the listing and the batched metadata read.
-- **The batches came back short.** A reap of a few hundred movies gave 9 short movie batches,
-  1 to 6 titles each and about 25 in all. A rescan 27 minutes later had none.
-- **TV stays short longer.** That rescan had one short show batch, 399 of 400, while Plex
+- **The batches came back short.** A reap of a few hundred movies gave several short movie batches,
+  each a few titles short. A rescan under half an hour later had none.
+- **TV stays short longer.** That rescan had one show batch a single title short, while Plex
   still dropped shows whose seasons the reap removed.
 - **A vanished title answers 404 when read alone.** The sweep reads each missing key on its
   own and drops the ones Plex reports as not found. Any other outcome still marks the scan
@@ -4724,8 +4725,8 @@ constructor and cannot delete a file no matter how they are misconfigured.
 
 ## Tautulli's library list stays stale after a reap
 
-A reap that removed 287 seasons left the next two scans blocked. About 100 TV rows in
-Tautulli's library list named items Plex no longer had, well past a tenth of that section.
+A reap that removed a few hundred seasons left the next two scans blocked. The TV rows in Tautulli's
+library list that named items Plex no longer had came to well past a tenth of that section.
 
 - **Tautulli logs nothing when Plex deletes an item.** Both scans read the section from its
   cached list ("Loaded media info from cache"), so the removed shows stayed listed until
@@ -4734,7 +4735,7 @@ Tautulli's library list named items Plex no longer had, well past a tenth of tha
   every item, rewrites the cache, then serves the page from it. It ignores `start`, so one page
   is enough, and the call is slow.
 - **Plex keeps cleaning up after a reap.** Its own log showed path scans and item removals for
-  up to 37 minutes. A refresh inside that window can still list items Plex is about to drop.
+  over half an hour. A refresh inside that window can still list items Plex is about to drop.
 - **The fix.** The scan refreshes each tripped section once, counts again, and degrades if it
   still trips or the refresh fails.
 

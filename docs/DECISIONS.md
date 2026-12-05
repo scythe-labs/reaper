@@ -965,8 +965,8 @@ to say "a bound is not a measurement," which read as a principle and was really 
 Radarr that turned out to be false in the other direction. A season prune deletes the same
 `EpisodeFiles` rows Sonarr's statistic sums, so there the number and the delete are one quantity.
 A movie delete takes the whole folder while `sizeOnDisk` sums tracked rows, so untracked extras
-are freed uncounted. Measured (#317, learning 14b): the folder held more in 221 of 221 sampled
-folders and never less, by 0.02% at the median, 1.2% at the 90th percentile and 44% at the worst,
+are freed uncounted. Measured (#317, learning 14b): the folder held more in every sampled folder
+and never less, by 0.02% at the median, 1.2% at the 90th percentile and 44% at the worst,
 0.2% aggregated. Three quarters of those bytes are untracked video rather than artwork, so the
 distribution is a small floor with a heavy tail.
 

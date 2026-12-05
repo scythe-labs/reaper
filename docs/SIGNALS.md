@@ -58,8 +58,8 @@ data, same code, different denominator.
 Of films last played *N* days before the cutoff, the share played again within the
 following year — over the **correct** population:
 
-The second column is a de-identified Tautulli dump from a different server, 1,904 movies
-and 84,235 plays, replayed the same way at the same cutoff (2026-08-16).
+The second column is a de-identified Tautulli dump from a different server, a few thousand
+movies and five figures of plays, replayed the same way at the same cutoff (2026-08-16).
 
 | Dormant for | First library | Second library |
 |---|---|---|
@@ -103,8 +103,8 @@ Measured on one library; the direction of each change is the point, not the digi
 | Current default | **12%** | 17% | **+26%** |
 | **Dormancy alone** | 12% | 17% | **+27%** |
 
-The second library was backtested the same way, shipped defaults only. It condemned 537 of
-1,761 films and 7.8% of them were played in the following year, against 15.1% for every film
+The second library was backtested the same way, shipped defaults only. It condemned about three
+films in ten, and 7.8% of them were played in the following year, against 15.1% for every film
 present. Among the films that cleared the dormancy gate the rate was 9.8%, so the score
 removed a fifth of the regret the gate alone left. Lower regret than the first library and
 lower lift, which is what a flatter rewatch curve does to both numbers at once.
