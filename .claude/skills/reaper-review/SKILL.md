@@ -1,6 +1,6 @@
 ---
 name: reaper-review
-description: Review Reaper code for defects, ranked by how close they sit to the deletion path. Use for any code review of this repo — a diff, a lane (safety/seam/backend/frontend), or a whole-tree pass before promoting dev to main.
+description: Review Reaper code for defects, ranked by how close they sit to the deletion path. Use for any code review of this repo — a diff, a lane (safety/seam/backend/frontend), a whole-tree pass before promoting dev to main, or an over-engineering audit.
 ---
 
 # Reviewing Reaper
@@ -95,7 +95,8 @@ On a hit, read the row, then accept it or beat it. Re-raising a refuted candidat
 verify cycle and returns nothing. On no hit, report. Each row records the commit it was refuted
 at. If the cited code has changed since that commit, the refutation is stale and the candidate
 is live again. Two sections after the index are not refutations and bind nothing. The file says
-which two.
+which two. A proposed simplification gets the same check against
+`references/simplifications-refuted.md`.
 
 **List the open questions before you start.** Run
 `gh issue list --label "Status/Need More Info"`. These issues hold candidates that a previous
@@ -172,10 +173,10 @@ Two things go in the working tree instead of the report.
 
 - **Every refuted candidate.** Append it to `references/refuted.md`, with the commit it was
   refuted at. Without that row, the next pass re-raises it.
-- **A finding whose class no numbered rule covers.** Propose exactly one new rule for it. Append
-  the rule to the scoped file in `.claude/rules/` that governs the class, and number it from
-  where `CLAUDE.md`'s index says the list continues. Write one rule, in the file, in the same
-  change. Do not emit a list of "agent rules". That list duplicates `.claude/rules/` and spends
+- **A finding whose class no numbered rule covers.** Extend a rule, write a gate, or append one
+  rule, in the order `AGENTS.md` gives. A new rule goes in the scoped file in `.claude/rules/`
+  that governs the class, numbered from where `AGENTS.md` says the list continues. Write it in
+  the file, in the same change. Do not emit a list of "agent rules". That list duplicates `.claude/rules/` and spends
   numbers that are permanent.
 
 ## Applying the fixes
@@ -192,7 +193,7 @@ Before you hand back, run the gates the change touches. For backend edits, run a
 that cover what you changed. If a fix breaks a test, the finding was wrong about the mechanism.
 Return the corrected variant, or withdraw the finding to `references/refuted.md`.
 
-Commit each fix with the test that pins it, per `CLAUDE.md`.
+Commit each fix with the test that pins it, per `AGENTS.md`.
 
 ## Opening issues
 
@@ -400,7 +401,8 @@ the tracker for anything else, rewrite it then.
 
 **Keep the body short.** A reader uses it to decide what to do. Use five short sections, in this
 order and no others, or six on an unproven issue. If a section needs more than three sentences,
-the finding is two issues.
+the finding is two issues. Issues #949 and #950 are the model bodies, so read one before filing
+and match its register.
 
 ```
 **What breaks.** One or two sentences: the trigger, and what the operator loses. Say the loss
@@ -434,7 +436,7 @@ Leave out the verification transcript, quoted diffs, and the reasoning chain. Th
 `.claude/review-findings/`, and the issue can say "verifier notes in the run artifact" if anyone
 needs them.
 
-**File the issues, then show what you filed. Do not ask first.** The `CLAUDE.md` golden rule is
+**File the issues, then show what you filed. Do not ask first.** The `AGENTS.md` golden rule is
 the standing authorization. A defect leaves the session fixed or filed, and a round trip for
 permission tends to leave it neither. In the run summary, report the list with issue numbers.
 Split it into confirmed and unproven, and group it the way you filed it. The operator can then

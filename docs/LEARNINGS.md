@@ -3753,7 +3753,7 @@ bundle lost its SPA. Redirecting to a file and grepping the file removes the pip
 come back in a workflow nobody thought to re-read.
 
 The general shape: **`| head` inside a pipefail gate makes the verdict a function of how much the
-writer produced**, not of what it produced. CLAUDE.md's rule 134 names `| head` for the sibling
+writer produced**, not of what it produced. AGENTS.md's rule 134 names `| head` for the sibling
 case, a command dying partway and reporting that as its own result; this is the same mechanism
 reaching the opposite conclusion, a command that succeeded reported as failed.
 
@@ -4320,6 +4320,11 @@ and collects all 4721 tests (2.8s).
   walk was 35s of the file's 54s, the pair now runs in 36s, and the full suite went 71s -> 41s
   on the default pool.
 
+- `SETTLE_MS` in `usePolicyProbe.ts` is over a third of `PolicyEditor.warnings.test.tsx`
+  (2026-08-21). Zeroing it cut the frontend suite by over a third and broke one test that
+  asserts the pre-settle state. It buys nothing on the merge gate, because CI's `frontend` job
+  takes about half as long as `check`. Coverage on pytest is the only lever that moves the gate.
+
 ⇒ The backend's wall clock is scheduling plus per-test boot, and the frontend's is one file.
 Neither is per-test work worth optimizing test by test.
 
@@ -4622,6 +4627,8 @@ titled exactly `Scanning` per refresh, 532 in all, and ran them one at a time fo
   ends.
 - **A quiet read is not proof.** Between two queued scans there can be a gap with no
   `Scanning` activity. Right after the refreshes are sent, Plex may not have started yet.
+- **Each scan takes a few seconds, and they run one at a time** (2026-09-30). The wait grows
+  in step with the number of refreshed paths.
 - **This server scans only when asked.** Automatic scan, periodic scan and partial scan are
   all off, and `autoEmptyTrash` is on, so nothing but Reaper's own requests keeps it busy.
 
@@ -4665,6 +4672,9 @@ anyway. A re-read after the run found none of its 52 episode files.
 - **The recycle bin adds to it.** Every instance in that reap had one set, so each delete is a
   move, and a copy when the bin sits on another share than the root folder. Space frees only
   when the bin's cleanup runs (#1023).
+- **The cost is a fixed part plus a part per GB** (2026-09-30). With the recycle bin on, the
+  fixed part falls by about half and the per-GB part grows four to five times. The bin is
+  faster for a small season and slower once a season passes a few GB.
 - **The fix.** A delete with no answer goes to the re-read like any other, and it is charged
   to the rolling budget either way. A fixed read budget was replaced by a liveness watch, below.
 

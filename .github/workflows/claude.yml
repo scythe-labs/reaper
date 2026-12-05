@@ -70,7 +70,7 @@ jobs:
               or removed, and does every ambiguity in it resolve toward keeping the file?
               `src/reaper/engine/`, `services/planner.py`, `services/executor.py`, and the
               transport guard in `clients/` are that path.
-            - The numbered engineering rules. CLAUDE.md holds the ones that bind every
+            - The numbered engineering rules. AGENTS.md holds the ones that bind every
               file, and `.claude/rules/` scopes the rest by path. Read the file that
               governs the tree this diff touches.
             - Two failures that survive a green test run: a comment claiming a safeguard
@@ -78,7 +78,7 @@ jobs:
               anything about it.
             - Then correctness, security, and performance.
             - Operator-facing strings are plain language, with no internal vocabulary and
-              no em dashes. Rule 21 in CLAUDE.md is the full statement.
+              no em dashes. Rule 21 in AGENTS.md is the full statement.
 
             Note: The PR branch is already checked out in the current working directory.
 

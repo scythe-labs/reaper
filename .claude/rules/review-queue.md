@@ -16,7 +16,7 @@ archived review passes in `docs/history/` cite them. Where two rules overlap, th
 one governs. A code comment states its constraint in plain language and does not cite a
 rule number. These rules bind the queue, its override controls and their stylesheets, the show
 panel, and the `reviewFate` helpers they share. The SPA's general UI grammar is in
-`.claude/rules/frontend.md`. Rules that bind every file are in the root `CLAUDE.md`.
+`.claude/rules/frontend-ui-grammar.md`. Rules that bind every file are in the root `AGENTS.md`.
 Holds 46, 48–51, 120–123.
 
 Read this file with `frontend.md`, never instead of it. Card hover (rule 47) stays in

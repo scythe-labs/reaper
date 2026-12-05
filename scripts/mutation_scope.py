@@ -1396,7 +1396,7 @@ DEFAULT_ZONE = "policy-repair-shims"
 def probe(zone: Zone, workdir: Path, timeout: float) -> dict[str, object] | str:
     try:
         proc = subprocess.run(  # noqa: S603 -- fixed argv, no caller input
-            ["uv", "run", "python", "-c", zone.probe],  # noqa: S607 -- `uv` is how CLAUDE.md runs everything
+            ["uv", "run", "python", "-c", zone.probe],  # noqa: S607 -- `uv` is how CONTRIBUTING.md runs everything
             cwd=workdir,
             capture_output=True,
             text=True,

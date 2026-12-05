@@ -1,6 +1,6 @@
 ---
 name: reaper-artifact
-description: Build an HTML mockup or artifact in Reaper's look and feel, pulling the real, current tokens and component styles from source so it matches the app without re-researching them. Load before any UI-touching change (the CLAUDE.md mock-up rule) and whenever asked for a Reaper-styled artifact.
+description: Build an HTML mockup or artifact in Reaper's look and feel, pulling the real, current tokens and component styles from source so it matches the app without re-researching them. Load before any UI-touching change (the AGENTS.md mock-up rule) and whenever asked for a Reaper-styled artifact.
 ---
 
 # Reaper's look and feel for an artifact

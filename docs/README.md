@@ -9,7 +9,7 @@ audience rather than by lifespan, so it gets its own section below.
 
 | Kind | Lives in | Lifespan | How it is edited |
 |---|---|---|---|
-| **Rules** — how to work on Reaper | `CLAUDE.md`, `.claude/rules/` | until a review changes them | edited in place; numbered, and the numbers are permanent |
+| **Rules** — how to work on Reaper | `AGENTS.md`, `.claude/rules/` | until a review changes them | edited in place; numbered, and the numbers are permanent |
 | **State** — what is true right now | `docs/STATUS.md` | days | **edited in place, never appended to** |
 | **Knowledge** — what we measured and learned | `docs/LEARNINGS.md`, `docs/SIGNALS.md`, `docs/DECISIONS.md` | years | appended into the right topic section |
 | **History** — what happened, and why | `docs/history/` | forever | **frozen; never edited** |
@@ -66,7 +66,7 @@ one habit that reliably refills it, and it feels like diligence while it happens
 - **A review pass, a migration, a finished remediation** → `docs/history/`, with a banner
   saying it is frozen and what supersedes it. Never edit an archived file to bring it up to
   date; that is what makes an archive lie.
-- **A rule for how to work** → `.claude/rules/`, not here. See `CLAUDE.md`.
+- **A rule for how to work** → `.claude/rules/`, not here. See `AGENTS.md`.
 
 ## The operator's manual, which lives outside `docs/`
 
@@ -92,6 +92,12 @@ tags, ports and volumes live in the manual alone, so there is one copy to keep r
 Reaper ships to operators whose libraries we will never see. Findings are recorded as ratios
 and shapes, never as one server's numbers, and never with a real title, host, path, or
 username. This binds `docs/` exactly as it binds code and commit messages.
+
+Screenshots are the one exception, and only screenshots of the maintainer's own instance.
+Other people are never in the exception. Scales lists the names of everyone who requested
+something, so crop a screenshot of it above that list, and never retouch it.
+`scripts/gen_screenshot_mockup.py` builds an invented version under
+`docs/media/review-queue-mockup.png`, so a one-line README edit can reverse the exception.
 
 ## Auto memory is not a substitute for any of this
 

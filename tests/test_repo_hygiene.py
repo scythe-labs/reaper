@@ -1,6 +1,6 @@
 """Repo-wide rules enforced as code instead of left as prose in the instruction files.
 
-CLAUDE.md and ``.claude/rules/*.md`` describe the rules but do not enforce them: an agent
+AGENTS.md and ``.claude/rules/*.md`` describe the rules but do not enforce them: an agent
 that never reads them, or a human who skips them, can break a rule and nothing stops it.
 Every rule tested here is one a machine can check; a rule that needs judgment stays prose
 only.
@@ -72,7 +72,7 @@ DECISIONS_DOC = DOCS / "DECISIONS.md"
 # Count of "Decisions locked" rows carrying the dagger, reconciled by hand against DECISIONS.md's
 # sections. A count catches a row silently dropping out of the table; a set-equality check on
 # its own could not tell a row that matches from one that went missing.
-DECISION_SECTIONS = 20
+DECISION_SECTIONS = 21
 
 
 def _live_docs() -> list[Path]:
@@ -86,7 +86,15 @@ def _live_docs() -> list[Path]:
     return sorted(p for p in DOCS.rglob("*.md") if HISTORY not in p.parents)
 
 
-INSTRUCTION_FILES = [REPO / "CLAUDE.md", *sorted((REPO / ".claude" / "rules").glob("*.md"))]
+#: The two root files load in every session. AGENTS.md holds the index and the rules that bind
+#: every file, and CLAUDE.md imports it.
+ROOT_INSTRUCTIONS = ("AGENTS.md", "CLAUDE.md")
+INSTRUCTION_FILES = [
+    *(REPO / name for name in ROOT_INSTRUCTIONS),
+    *sorted((REPO / ".claude" / "rules").glob("*.md")),
+]
+#: Where the shipping mechanics live: the promotion recipe and the CI lanes paragraph.
+SHIP_SKILL = REPO / ".claude" / "skills" / "ship" / "SKILL.md"
 
 
 # Tab, newline and carriage return are the only control characters source here is allowed to hold.
@@ -319,14 +327,14 @@ def _defined_rules() -> dict[int, list[Path]]:
 
 
 def test_instruction_files_exist() -> None:
-    """The routing table in CLAUDE.md points at files that exist.
+    """The routing table in AGENTS.md points at files that exist.
 
     A rule file named in the index but missing from disk breaks navigation the same way a
     dangling route would.
     """
     missing = [p for p in INSTRUCTION_FILES if not p.is_file()]
     assert not missing, f"instruction files named but absent: {missing}"
-    assert len(INSTRUCTION_FILES) >= 4, "expected CLAUDE.md plus the scoped rule files"
+    assert len(INSTRUCTION_FILES) >= 4, "expected the root files plus the scoped rule files"
 
 
 def test_rule_numbers_are_contiguous_and_unique() -> None:
@@ -348,7 +356,7 @@ def _rules_by_file() -> dict[str, set[int]]:
     """Which rule numbers each ``.claude/rules/`` file actually defines."""
     out: dict[str, set[int]] = {}
     for path in INSTRUCTION_FILES:
-        if path.name == "CLAUDE.md":
+        if path.name in ROOT_INSTRUCTIONS:
             continue
         numbers: set[int] = set()
         for line in path.read_text(encoding="utf-8").splitlines():
@@ -374,7 +382,7 @@ def _expand(cell: str) -> set[int]:
 def test_every_index_of_the_rules_matches_the_rules() -> None:
     """Every restatement of "which rules live where" is checked against the files.
 
-    The rule count and each file's rule ranges are stated in three places: CLAUDE.md's routing
+    The rule count and each file's rule ranges are stated in three places: AGENTS.md's routing
     table, each rule file's own "Holds" line, and the review skill. Writing one from the others
     does not keep the rest correct, so this test compares all three against the rule files
     themselves.
@@ -383,31 +391,31 @@ def test_every_index_of_the_rules_matches_the_rules() -> None:
     search.
     """
     actual = _rules_by_file()
-    claude_md = (REPO / "CLAUDE.md").read_text(encoding="utf-8")
+    index = (REPO / "AGENTS.md").read_text(encoding="utf-8")
     problems: list[str] = []
 
-    # 1. CLAUDE.md's routing table, one row per rule file.
+    # 1. AGENTS.md's routing table, one row per rule file.
     row = re.compile(r"^\|\s*`\.claude/rules/([\w.-]+\.md)`\s*\|(.*)\|([^|]*)\|\s*$")
     listed: set[str] = set()
-    for line in claude_md.splitlines():
+    for line in index.splitlines():
         match = row.match(line)
         if not match:
             continue
         name, claimed = match.group(1), _expand(match.group(3))
         listed.add(name)
         if name not in actual:
-            problems.append(f"CLAUDE.md's table names {name}, which does not exist")
+            problems.append(f"AGENTS.md's table names {name}, which does not exist")
         elif claimed != actual[name]:
             problems.append(
-                f"CLAUDE.md's table row for {name} lists {sorted(claimed - actual[name])} "
+                f"AGENTS.md's table row for {name} lists {sorted(claimed - actual[name])} "
                 f"it does not define and omits {sorted(actual[name] - claimed)}"
             )
     for name in sorted(set(actual) - listed):
-        problems.append(f".claude/rules/{name} exists but CLAUDE.md's table has no row for it")
+        problems.append(f".claude/rules/{name} exists but AGENTS.md's table has no row for it")
 
     # 2. Each rule file's own "Holds ..." line.
     for path in INSTRUCTION_FILES:
-        if path.name == "CLAUDE.md":
+        if path.name in ROOT_INSTRUCTIONS:
             continue
         holds = re.search(r"Holds ([0-9,\u2013\-\s]+)\.", path.read_text(encoding="utf-8"))
         if holds is None:
@@ -1934,10 +1942,10 @@ def test_scoped_rule_files_declare_their_paths(path: Path) -> None:
     """Every file under ``.claude/rules/`` carries ``paths:`` frontmatter.
 
     A rule file with no ``paths`` loads unconditionally in every session, which is the cost
-    the split exists to avoid. The root CLAUDE.md is the one file that loads always.
+    the split exists to avoid. The two root files are the ones that load always.
     """
-    if path.name == "CLAUDE.md":
-        pytest.skip("the root index loads unconditionally by design")
+    if path.name in ROOT_INSTRUCTIONS:
+        pytest.skip("the root files load unconditionally by design")
     text = path.read_text(encoding="utf-8")
     assert text.startswith("---\n"), f"{path.name} needs YAML frontmatter"
     frontmatter = text.split("---", 2)[1]
@@ -2367,12 +2375,12 @@ def test_a_dependabot_pull_request_arrives_shaped_like_every_other_one() -> None
 
 
 def test_the_promotion_label_is_excluded_from_the_generated_notes() -> None:
-    """One label name, written in `.github/release.yml` and in CLAUDE.md's recipe.
+    """One label name, written in `.github/release.yml` and in the ship skill's recipe.
 
     The promotion pull request is the only one merging into ``main``, and the next
     promotion's ours-strategy merge pulls it into that release's notes range. Without an
     exclusion, it would print in every release's notes as a chore beside the changes that
-    actually shipped. ``.github/release.yml`` drops it by label, and CLAUDE.md's
+    actually shipped. ``.github/release.yml`` drops it by label, and the ship skill's
     ``gh pr create`` line is where the label gets applied. Neither file names the other, so a
     rename in one fails silently: the notes come out wrong months later, where nobody
     re-reads them.
@@ -2384,18 +2392,18 @@ def test_the_promotion_label_is_excluded_from_the_generated_notes() -> None:
         "is back in every release's notes (#934)."
     )
 
-    claude_md = (REPO / "CLAUDE.md").read_text(encoding="utf-8")
+    skill = SHIP_SKILL.read_text(encoding="utf-8")
     recipe = next(
-        (line for line in claude_md.splitlines() if "gh pr create --base main" in line),
+        (line for line in skill.splitlines() if "gh pr create --base main" in line),
         None,
     )
     assert recipe is not None, (
-        "CLAUDE.md no longer holds the promotion `gh pr create --base main` line, so this\n"
+        "The ship skill no longer holds the promotion `gh pr create --base main` line, so this\n"
         "test cannot see whether the excluded label is still applied. Fix the test with it."
     )
     missing = [label for label in excluded if label not in recipe]
     assert not missing, (
-        f".github/release.yml excludes {missing} from the release notes, but CLAUDE.md's\n"
+        f".github/release.yml excludes {missing} from the release notes, but the ship skill's\n"
         f"promotion recipe does not apply it:\n  {recipe.strip()}\n"
         "A promotion opened by that line keeps printing in the next release's notes."
     )
@@ -2625,7 +2633,7 @@ def test_the_typecheck_gate_names_the_same_targets_everywhere_it_is_written() ->
 #: and a skipped lane still reports.
 #:
 #: This is a set rather than a count because two prose copies name which file holds which
-#: list: `ci.yml`'s `changes` comment and CLAUDE.md's "which jobs appear" paragraph. A count
+#: list: `ci.yml`'s `changes` comment and the ship skill's "which jobs run" paragraph. A count
 #: cannot see a filter moving between files: moving one of codeql's to `release.yml` would
 #: keep a pinned count green while both prose copies went false.
 _WORKFLOW_PATH_FILTERS = frozenset(
@@ -2647,7 +2655,7 @@ def test_the_workflows_that_filter_themselves_by_path_are_the_ones_the_prose_nam
     count it as a pass.
 
     Two prose copies say which file holds which list: `.github/workflows/ci.yml`'s `changes`
-    comment, and CLAUDE.md's "Which jobs appear depends on what the commit touched" paragraph.
+    comment, and the ship skill's "Which jobs run depends on the files changed" paragraph.
     Both are named in the failure below, since a set that moves without updating them leaves
     both descriptions wrong.
     """
@@ -2674,7 +2682,7 @@ def test_the_workflows_that_filter_themselves_by_path_are_the_ones_the_prose_nam
         "  now:  " + "\n        ".join(f"{w} -> {g}" for w, g in found.items()) + "\n\n"
         "Both prose copies name which file holds which, so either direction needs them\n"
         "corrected in the same commit: the `changes` job's comment in\n"
-        ".github/workflows/ci.yml, and CLAUDE.md's paragraph on which jobs appear."
+        ".github/workflows/ci.yml, and .claude/skills/ship/SKILL.md's paragraph on which jobs run."
     )
     # What codeql's two lists contain is pinned by `_CODEQL_PATHS_IGNORE` above, which asserts
     # each trigger equals it by value. That is strictly stronger than the two agreeing with
@@ -2767,7 +2775,7 @@ def test_a_commit_touching_only_the_manual_runs_the_guards_that_read_it() -> Non
         f"ci.yml's jobs now run for {conditional},\nexpected {_CI_JOB_LANES}.\n"
         "Dropping `site` from `frontend` or `hygiene` puts #783 back: a commit touching only\n"
         "manual/ or website/ builds the site and runs no test of either tree.\n"
-        "CLAUDE.md's paragraph on which jobs appear says the same thing in prose (rule 144)."
+        "The ship skill's paragraph on which jobs run says the same thing in prose (rule 144)."
     )
 
     for job, guard in _SITE_TREE_GUARDS.items():
@@ -2999,7 +3007,7 @@ def test_the_documented_status_budget_matches_the_enforced_one() -> None:
     asking the next author to remember them.
     """
     phrase = f"{STATUS_MAX_LINES} lines and {STATUS_MAX_COLUMNS} columns"
-    sites = [REPO / "CLAUDE.md", DOCS / "README.md", STATUS_DOC]
+    sites = [REPO / "AGENTS.md", DOCS / "README.md", STATUS_DOC]
     offenders = [
         str(p.relative_to(REPO)) for p in sites if phrase not in p.read_text(encoding="utf-8")
     ]
@@ -3583,7 +3591,7 @@ def test_a_dotted_symbol_citation_resolves_to_a_real_symbol() -> None:
 
 
 def test_live_docs_do_not_restate_the_numbered_rules() -> None:
-    """The numbered rules have exactly one home: ``CLAUDE.md`` and ``.claude/rules/``.
+    """The numbered rules have exactly one home: ``AGENTS.md`` and ``.claude/rules/``.
 
     Two review passes each carried their own "Agent Rules" section, and those wordings were
     deliberately changed when they were merged into the rules files. A second copy in a live
@@ -5311,7 +5319,7 @@ def test_every_scheduled_job_has_operator_copy_on_the_jobs_page() -> None:
     )
 
 
-# --- the layering CLAUDE.md's *Architecture* section describes ------------------------------
+# --- the layering backend.md's *Architecture* section describes -----------------------------
 
 #: The four packages *Architecture* names, top of the stack first. An import that reaches a
 #: package LATER in this tuple runs downward and is fine; one that reaches a package EARLIER
@@ -5491,7 +5499,7 @@ def _cross_package_edges() -> tuple[_Edge, ...]:
 
 
 def test_the_four_packages_import_only_downward() -> None:
-    """CLAUDE.md's *Architecture* section describes a stack, and nothing held it to one.
+    """backend.md's *Architecture* section describes a stack, and nothing held it to one.
 
     The claim it makes is a dependency direction: routers sit on services, services compose
     the decision engine and the HTTP clients, and neither of those two reaches back up. That
@@ -7545,7 +7553,7 @@ def test_every_mutation_omission_carries_a_reason() -> None:
             assert group.functions, f"the {name} zone has an Omission naming no functions"
 
 
-# --- a rule file's paths: against CLAUDE.md's Governs cell -----------------------------
+# --- a rule file's paths: against AGENTS.md's Governs cell -----------------------------
 
 
 def _expand_braces(pattern: str) -> list[str]:
@@ -7594,8 +7602,8 @@ def _files_matching(pattern: str, population: list[str]) -> set[str]:
 
 
 def _governs_rows() -> list[tuple[str, str]]:
-    """Each rule file named in CLAUDE.md's table, with its ``Governs`` cell."""
-    table = (REPO / "CLAUDE.md").read_text(encoding="utf-8")
+    """Each rule file named in AGENTS.md's table, with its ``Governs`` cell."""
+    table = (REPO / "AGENTS.md").read_text(encoding="utf-8")
     return [
         (path, governs)
         for path, governs, _rules in re.findall(
@@ -7607,7 +7615,7 @@ def _governs_rows() -> list[tuple[str, str]]:
 def test_each_rule_files_paths_and_its_governs_cell_describe_the_same_files() -> None:
     """The scope of a rule set is written twice, by hand, and nothing compared the copies.
 
-    The ``paths:`` frontmatter is what actually loads a rule set for a session. CLAUDE.md's
+    The ``paths:`` frontmatter is what actually loads a rule set for a session. AGENTS.md's
     ``Governs`` cell is what a reader consults to find out which rules bind a file. When they
     disagree the prose says a file is covered while the loader skips it, and the session edits
     that file having read none of the rules scoped to it.
@@ -7636,27 +7644,27 @@ def test_each_rule_files_paths_and_its_governs_cell_describe_the_same_files() ->
             )
             if not hit:
                 complaints.append(
-                    f"CLAUDE.md's Governs cell for {rule_path} names `{fragment}`, which "
+                    f"AGENTS.md's Governs cell for {rule_path} names `{fragment}`, which "
                     "matches no file in the checkout. Spell it as a path."
                 )
             claimed |= hit
 
         for only_claimed in sorted(claimed - loads):
             complaints.append(
-                f"{only_claimed} is claimed by CLAUDE.md's Governs cell for {rule_path} but "
+                f"{only_claimed} is claimed by AGENTS.md's Governs cell for {rule_path} but "
                 f"no paths: glob in {rule_path} matches it, so the rules never load for it."
             )
         for only_loaded in sorted(loads - claimed):
             complaints.append(
                 f"{only_loaded} loads {rule_path} through its paths: frontmatter, and "
-                "CLAUDE.md's Governs cell does not say so."
+                "AGENTS.md's Governs cell does not say so."
             )
 
     assert not complaints, (
         "a rule set's scope disagrees with the Governs cell that describes it:\n  "
         + "\n  ".join(complaints)
         + "\n\nThe two copies are `.claude/rules/<file>.md`'s paths: frontmatter and the "
-        "Governs column of CLAUDE.md's table. Fix whichever is wrong; the frontmatter is the "
+        "Governs column of AGENTS.md's table. Fix whichever is wrong; the frontmatter is the "
         "one that decides what a session actually reads."
     )
 
