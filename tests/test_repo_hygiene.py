@@ -2234,7 +2234,15 @@ def test_the_manual_sites_typescript_deferral_still_has_a_reason() -> None:
 #: (``qs.stringify`` burns CPU on a crafted object), GHSA-x5fp-wj9c-mxmx (a parsed query
 #: string walks past ``arrayLimit``) and GHSA-6pq8-jhm2-2vcw (``qs.stringify`` with
 #: ``arrayFormat: "comma"`` throws on an element whose ``toString`` is not callable).
-_WEBSITE_OVERRIDES = {"qs": "6.16.1", "serialize-javascript": "7.1.3", "uuid": "11.1.1"}
+#: ``websocket-driver`` 0.8.3 clears eight frame-parsing and buffering advisories,
+#: GHSA-9g4r-f5gq-qjrr, GHSA-v36f-rjg3-3v46, GHSA-c4gv-fww2-jp3r, GHSA-v674-7268-hvqh,
+#: GHSA-7487-9gcw-9w8w, GHSA-j7r2-xppq-m353, GHSA-pgmr-8h6h-x8vv and GHSA-mxfr-rg9v-vp3c.
+_WEBSITE_OVERRIDES = {
+    "qs": "6.16.1",
+    "serialize-javascript": "7.1.3",
+    "uuid": "11.1.1",
+    "websocket-driver": "0.8.3",
+}
 
 #: Why the pin has to be written by hand: each dependent declares a range that excludes its own
 #: fix, so no semver-compatible upgrade exists and Dependabot raises an alert it cannot propose
@@ -2242,11 +2250,12 @@ _WEBSITE_OVERRIDES = {"qs": "6.16.1", "serialize-javascript": "7.1.3", "uuid": "
 #: rather than from upstream's repository, because node_modules is not committed and the
 #: declaration is the only handle the suite has on somebody else's package.
 #:
-#: Each entry dies a different way. The two webpack plugins are the majors Docusaurus 3.10.2
-#: pins; ``copy-webpack-plugin`` 14 and ``css-minimizer-webpack-plugin`` 8 already take
-#: ``^7.0.3``, so a Docusaurus release that moves to them ends those two. ``sockjs`` 0.3.24 is
-#: the newest there is and still wants ``uuid@^8``, so that one ends when
-#: ``webpack-dev-server`` 6 arrives, having dropped ``sockjs`` for ``ws`` outright. ``express``
+#: Each dependent ends its pins a different way. The two webpack plugins are the majors
+#: Docusaurus 3.10.2 pins; ``copy-webpack-plugin`` 14 and ``css-minimizer-webpack-plugin`` 8
+#: already take ``^7.0.3``, so a Docusaurus release that moves to them ends those two.
+#: ``sockjs`` 0.3.24 is the newest there is and still wants ``uuid@^8`` and
+#: ``websocket-driver@^0.7.4``, so those two end when ``webpack-dev-server`` 6 arrives, having
+#: dropped ``sockjs`` for ``ws`` outright. ``express``
 #: caps ``qs`` at a tilde range on 6.15, so that pin ends when ``express`` widens the range in a
 #: release ``webpack-dev-server`` takes.
 _WEBSITE_OVERRIDE_CAUSES = {
@@ -2254,13 +2263,14 @@ _WEBSITE_OVERRIDE_CAUSES = {
     ("css-minimizer-webpack-plugin", "serialize-javascript"): "^6.0.1",
     ("express", "qs"): "~6.15.1",
     ("sockjs", "uuid"): "^8.3.2",
+    ("sockjs", "websocket-driver"): "^0.7.4",
 }
 
 
 def test_the_manual_sites_advisory_pins_still_have_a_reason() -> None:
     """An override that outlives its cause is a version nobody updates any more.
 
-    ``website/package.json`` pins three transitive packages past the range their dependents ask
+    ``website/package.json`` pins four transitive packages past the range their dependents ask
     for, because the fixed release sits outside the range those dependents allow. That is a fact
     about somebody else's package, it stops being true without anyone here doing anything, and
     ``package.json`` has no comment syntax to say so. This is what notices.
@@ -2270,7 +2280,9 @@ def test_the_manual_sites_advisory_pins_still_have_a_reason() -> None:
     ``transform`` or ``transformAll`` and the site's static-directory copy carries neither,
     ``css-minimizer-webpack-plugin`` serializes build configuration whose one file-derived
     member is a string that cannot reach the vulnerable branch, and ``sockjs`` calls
-    ``uuid.v4()`` with no ``buf`` while the advisory needs ``buf`` on v3, v5 or v6. ``qs`` is
+    ``uuid.v4()`` with no ``buf`` while the advisory needs ``buf`` on v3, v5 or v6.
+    ``websocket-driver`` loads only when ``webpack-dev-server`` runs its ``sockjs`` server, and
+    Docusaurus keeps the default ``ws`` server. ``qs`` is
     reached only through ``express`` inside ``webpack-dev-server``, which ``docusaurus start``
     loads on a developer's machine and ``docusaurus build`` never loads at all. They are
     held anyway, because an open alert nobody can action is one everybody learns to scroll
