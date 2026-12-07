@@ -73,8 +73,8 @@ before it passes 200 lines. An instruction file (this one, `CLAUDE.md`, `.claude
   `LEARNINGS.md`.
 - **A bug you are not fixing becomes an issue before the session ends. Don't wait to be
   asked.** This covers a defect found while building something else. Filing needs no approval.
-  Say what you filed in the summary. The `reaper-review` skill's *Opening issues* section holds
-  every mechanic, label and cap, and it binds every session. Read it before filing.
+  Say what you filed in the summary. `.claude/skills/reaper-review/references/opening-issues.md`
+  holds every mechanic, label and cap, and it binds every session. Read it before filing.
 - **A defect your own unlanded branch created is fixed on that branch, never filed.** Ask "is
   this on `dev`?" before severity, with `git show origin/dev:<path>`.
 - **Spend fix effort on what an operator can reach.** Before you fix an issue, show the realistic
