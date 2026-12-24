@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The settings shell has two forms of the same navigation: a rail of ten tabs on a wide screen,
-// and one picker below NARROW_SCREEN_QUERY. jsdom has no `matchMedia`, so `useMediaQuery`
+// and one picker below NARROW_SCREEN_QUERY. The setup removes `matchMedia`, so `useMediaQuery`
 // reports false and every other suite in this tree exercises the rail. The picker is only
 // reachable with the query stubbed, which is what these tests do. Only one of the two is ever
 // rendered, so each test also checks that the other is absent, since a CSS-hidden twin would

@@ -164,7 +164,7 @@ export function Settings({
   // definition of a narrow screen and a second would be worse than swapping a little early:
   // below this width the section rail is a bottom bar, so a compact settings header is the
   // same shape. Rendered as one or the other, never both hidden by CSS, so only the control
-  // in use is in the accessibility tree. jsdom has no matchMedia, so a test sees the rail.
+  // in use is in the accessibility tree. Test setup removes matchMedia, so a test sees the rail.
   const narrow = useMediaQuery(NARROW_SCREEN_QUERY);
   return (
     <div className="settings">

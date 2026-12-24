@@ -99,7 +99,7 @@ describe("the safety banner", () => {
   });
 
   it("collapses to one line on a phone and expands on tap", async () => {
-    // jsdom ships no `matchMedia`, so `useMediaQuery` reads the wide layout by default. Report
+    // Test setup drops `matchMedia`, so `useMediaQuery` reads the wide layout by default. Report
     // the narrow one, which is where the notice collapses to a single tappable line. The state
     // lead still leads, so the regime reads while collapsed. `stubGlobal` restores in afterEach.
     vi.stubGlobal(

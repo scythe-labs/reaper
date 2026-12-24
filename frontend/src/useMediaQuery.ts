@@ -35,7 +35,7 @@ export const PANEL_OVERLAY_QUERY = "(max-width: 1100px)";
 
 /** Read a CSS media query from JS and keep it in step as the viewport crosses the query.
  *
- *  Where `matchMedia` is missing (jsdom under the tests, and any engine too old to have it),
+ *  Where `matchMedia` is missing (removed by the test setup, or an engine too old to have it),
  *  this reports `false`, so a component gated on the query falls back to its non-matching
  *  branch instead of throwing. That is the safe default for all four callers, because a
  *  non-match is the wide screen: App's scroll-keeping treats the list as visible beside the

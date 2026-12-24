@@ -68,6 +68,10 @@ if (hasDom) {
   // TypeError. This is assigned rather than spied, because `vi.spyOn` cannot wrap a method that
   // does not exist.
   Element.prototype.scrollIntoView = () => {};
+
+  // jsdom reports a 1024px window, which `useMediaQuery` reads as a narrow screen. Without
+  // `matchMedia` it reports the wide desktop layout, and a test that needs another band stubs it.
+  Reflect.deleteProperty(window, "matchMedia");
 }
 
 // This pays jsdom's first `getComputedStyle` here, where nothing is timing it.
