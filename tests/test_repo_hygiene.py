@@ -2237,7 +2237,11 @@ def test_the_manual_sites_typescript_deferral_still_has_a_reason() -> None:
 #: ``websocket-driver`` 0.8.3 clears eight frame-parsing and buffering advisories,
 #: GHSA-9g4r-f5gq-qjrr, GHSA-v36f-rjg3-3v46, GHSA-c4gv-fww2-jp3r, GHSA-v674-7268-hvqh,
 #: GHSA-7487-9gcw-9w8w, GHSA-j7r2-xppq-m353, GHSA-pgmr-8h6h-x8vv and GHSA-mxfr-rg9v-vp3c.
+#: ``css-what`` 8.1.0 clears GHSA-2xp8-p559-r942, GHSA-4x64-245j-54h4 and
+#: GHSA-9j36-46c5-8qff. ``parse5`` 8.1.1 clears GHSA-wp8c-jm64-5g84.
 _WEBSITE_OVERRIDES = {
+    "css-what": "8.1.0",
+    "parse5": "8.1.1",
     "qs": "6.16.1",
     "serialize-javascript": "7.1.3",
     "uuid": "11.1.1",
@@ -2257,20 +2261,26 @@ _WEBSITE_OVERRIDES = {
 #: ``websocket-driver@^0.7.4``, so those two end when ``webpack-dev-server`` 6 arrives, having
 #: dropped ``sockjs`` for ``ws`` outright. ``express``
 #: caps ``qs`` at a tilde range on 6.15, so that pin ends when ``express`` widens the range in a
-#: release ``webpack-dev-server`` takes.
+#: release ``webpack-dev-server`` takes. ``cheerio-select`` 2.1.0 is the newest there is and
+#: ``cheerio`` 1.2.0 still takes the ``parse5`` 7 adapters, so the ``css-what`` and ``parse5``
+#: pins need new ``cheerio`` releases. The ``css-what`` pin needs a new ``svgo`` as well.
 _WEBSITE_OVERRIDE_CAUSES = {
+    ("cheerio-select", "css-what"): "^6.1.0",
     ("copy-webpack-plugin", "serialize-javascript"): "^6.0.0",
     ("css-minimizer-webpack-plugin", "serialize-javascript"): "^6.0.1",
     ("express", "qs"): "~6.15.1",
+    ("parse5-htmlparser2-tree-adapter", "parse5"): "^7.0.0",
+    ("parse5-parser-stream", "parse5"): "^7.0.0",
     ("sockjs", "uuid"): "^8.3.2",
     ("sockjs", "websocket-driver"): "^0.7.4",
+    ("svgo", "css-what"): "^6.1.0",
 }
 
 
 def test_the_manual_sites_advisory_pins_still_have_a_reason() -> None:
     """An override that outlives its cause is a version nobody updates any more.
 
-    ``website/package.json`` pins four transitive packages past the range their dependents ask
+    ``website/package.json`` pins six transitive packages past the range their dependents ask
     for, because the fixed release sits outside the range those dependents allow. That is a fact
     about somebody else's package, it stops being true without anyone here doing anything, and
     ``package.json`` has no comment syntax to say so. This is what notices.
@@ -2284,7 +2294,8 @@ def test_the_manual_sites_advisory_pins_still_have_a_reason() -> None:
     ``websocket-driver`` loads only when ``webpack-dev-server`` runs its ``sockjs`` server, and
     Docusaurus keeps the default ``ws`` server. ``qs`` is
     reached only through ``express`` inside ``webpack-dev-server``, which ``docusaurus start``
-    loads on a developer's machine and ``docusaurus build`` never loads at all. They are
+    loads on a developer's machine and ``docusaurus build`` never loads at all. ``css-what``
+    and ``parse5`` run in the build and read only the site's own pages and styles. They are
     held anyway, because an open alert nobody can action is one everybody learns to scroll
     past, and the next reader cannot tell it apart from one that matters.
 
