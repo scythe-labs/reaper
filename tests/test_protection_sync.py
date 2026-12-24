@@ -93,7 +93,7 @@ def _top250_payload(count: int = 250) -> list[dict[str, object]]:
     # out (`identity._clean_imdb`), so a fixture starting at zero would hand its first entry
     # an id that is stored under nothing. The same fixture also lives in `test_lists.py`.
     return [
-        {"ImdbId": f"tt{i:07d}", "TmdbId": 1000 + i, "Title": f"Film {i}"}
+        {"imdb_id": f"tt{i:07d}", "id": 1000 + i, "title": f"Film {i}", "mediatype": "movie"}
         for i in range(1, count + 1)
     ]
 
@@ -281,7 +281,7 @@ class TestANarrowedPassSweepsOnlyTheListItChecked:
             config={"preset": "popular"},
             enabled=True,
         )
-        httpx2_mock.get(lists.IMDB_LIST_BASE + "popular").mock(
+        httpx2_mock.get(lists.IMDB_POPULAR_URL).mock(
             return_value=httpx.Response(200, json=_top250_payload(count=60))
         )
         await sync_protection_lists(engine, definitions=[IMDB, popular])
