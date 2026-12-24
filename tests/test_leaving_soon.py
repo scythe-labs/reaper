@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from datetime import timedelta
 
-from reaper.clients.plex import normalize_label
+from reaper.clients.plex import PlexError, normalize_label
 from reaper.clock import utcnow
 from reaper.engine.reason import Reason
 from reaper.services.app_settings import DEFAULT_LEAVING_SOON_NAME
@@ -124,6 +124,13 @@ class _FakePlex:
         if collection_key < 9000:
             self.other[collection_key - 8000][1].update(rating_keys)
             return
+        # Plex answers 400 to an add on a collection that has no members left.
+        if not self.collections[collection_key - 9000]:
+            raise PlexError(
+                "error.plexclient.call_failed",
+                what="add items to collection",
+                detail="(400) bad_request",
+            )
         self.collections[collection_key - 9000].update(rating_keys)
 
     async def remove_collection_members(
@@ -382,6 +389,22 @@ class TestSyncSection:
         assert kinds.index("collection_delete") < kinds.index("create")
         assert "collection_remove" not in kinds
         assert plex.collections[10] == {1, 2}
+
+    async def test_a_shelf_plex_left_empty_is_recreated(self) -> None:
+        """Every title on the shelf was deleted, and Plex kept the empty collection. The next
+        titles to enter grace still reach the shelf and still get the label."""
+        plex = _FakePlex(section_items={10: {1, 2}}, collections={10: set()})
+        await sync_section(
+            plex,  # type: ignore[arg-type]
+            section_key=10,
+            section_title="Movies",
+            kind="movie",
+            in_grace={1, 2},
+            apply=True,
+            shelf=SHELF,
+        )
+        assert plex.collections[10] == {1, 2}
+        assert plex.labeled[10] == {1, 2}
 
     async def test_the_first_marks_create_the_collection_with_its_items(self) -> None:
         """Plex refuses an empty collection, so the shelf is born already holding its
