@@ -4773,3 +4773,15 @@ The backend tests hung at 98% in 4 of about 10 CI runs after #1038 (#1048).
 - **The stack dump from #1045 never fired in CI.** All 8 runs after it landed passed. Why the
   rate dropped is not known. A local loop with SIGABRT on a stalled run caught the stack instead.
 - **The fix.** The test stubs the scan. Production shutdown has the same race (#1049).
+
+## Plex keeps an emptied collection and refuses adds to it (2026-12-24)
+
+The Leaving Soon shelf stopped updating in both libraries that had titles in grace.
+
+- **Every add got a 400.** `PUT /library/collections/{key}/items` failed on every pass in 15 days
+  of log, with one title or with eleven. The titles were live and of the collection's own type.
+- **Both collections were empty.** Plex reported `childCount` 0 for each and still listed them, so
+  the pass found the shelf by name and tried to add to it. The label write comes after the add, so
+  no title got the label either.
+- **The fix.** The pass deletes an empty collection and creates it again with its titles. That
+  holds whatever the reason Plex refuses the add.
