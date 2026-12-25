@@ -25,7 +25,6 @@ from reaper.config import Settings
 from reaper.db.session import create_engine
 from reaper.services.list_config import ListDefinition
 from reaper.services.lists import (
-    IMDB_LIST_BASE,
     IMDB_POPULAR_URL,
     IMDB_PRESETS,
     IMDB_TOP_250_URL,
@@ -1062,14 +1061,6 @@ def _top250_payload(count: int = 250) -> list[dict[str, object]]:
     ]
 
 
-def _custom_payload(count: int) -> list[dict[str, object]]:
-    """A custom public list, in the spelling Radarr's list service uses."""
-    return [
-        {"ImdbId": f"tt{i:07d}", "TmdbId": 1000 + i, "Title": f"Film {i}"}
-        for i in range(1, count + 1)
-    ]
-
-
 class TestImdbList:
     async def test_a_mirror_redirecting_to_a_cdn_still_fetches(
         self, engine: AsyncEngine, httpx2_mock: respx.Router
@@ -1107,17 +1098,11 @@ class TestImdbList:
         assert await sync(engine, ImdbList(variant="popular")) == 60
         assert route.called
 
-    async def test_a_custom_list_id_is_appended_to_the_mirror_path(
-        self, engine: AsyncEngine, httpx2_mock: respx.Router
-    ) -> None:
-        route = httpx2_mock.get(IMDB_LIST_BASE + "ls000000001").mock(
-            return_value=httpx.Response(200, json=_custom_payload(count=3))
-        )
-
-        assert await sync(engine, ImdbList(variant="ls000000001")) == 3
-        assert route.called
-        assert await memberships(engine, media_type="movie", imdb_id="tt0000001")
-        assert await memberships(engine, media_type="movie", tmdb_id=1001)
+    async def test_a_custom_list_is_refused_without_a_request(self, engine: AsyncEngine) -> None:
+        """``httpx2_mock`` is left out on purpose: a request here would fail on the network
+        rather than with this sentence."""
+        with pytest.raises(IntegrationError, match="can no longer read custom IMDb lists"):
+            await sync(engine, ImdbList(variant="ls000000001"))
 
     async def test_an_entry_that_is_not_a_movie_is_dropped(
         self, engine: AsyncEngine, httpx2_mock: respx.Router
@@ -1195,19 +1180,6 @@ class TestImdbList:
             return_value=httpx.Response(200, json=_top250_payload(count=floor))
         )
         assert await sync(engine, ImdbList(variant=variant)) == floor
-
-    async def test_a_custom_list_refuses_only_an_empty_payload(
-        self, engine: AsyncEngine, httpx2_mock: respx.Router
-    ) -> None:
-        """A custom list has no known size, so its floor is 1: a single-entry list is the
-        operator's to keep, and only an empty answer reads as a broken mirror."""
-        url = IMDB_LIST_BASE + "ls000000001"
-        httpx2_mock.get(url).mock(return_value=httpx.Response(200, json=[]))
-        with pytest.raises(IntegrationError, match="too short to trust"):
-            await sync(engine, ImdbList(variant="ls000000001"))
-
-        httpx2_mock.get(url).mock(return_value=httpx.Response(200, json=_custom_payload(count=1)))
-        assert await sync(engine, ImdbList(variant="ls000000001")) == 1
 
     async def test_a_failed_fetch_leaves_the_previous_list_intact(
         self, engine: AsyncEngine, httpx2_mock: respx.Router

@@ -121,7 +121,10 @@ const HOW_TO_UPDATE =
 //:
 //: The Plex trash notice adds 6. Its three strings became nine, one for each pairing of who
 //: empties the trash and what Reaper could read of it.
-const EXPECTED_REQUIRED_COUNT = 1199;
+//:
+//: Retiring custom IMDb lists adds 3 (the stored failure reason, the chart cards' blurb and
+//: their Add buttons' label) and drops 1 (the refusal of a malformed list id).
+const EXPECTED_REQUIRED_COUNT = 1201;
 
 describe("translator notes (locales/en/ui.notes.json)", () => {
   it("classifies a plain literal as not required, and an ICU or tagged one as required (rule 145)", () => {

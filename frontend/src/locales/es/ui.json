@@ -1036,7 +1036,6 @@
         "addList": "",
         "blocked": {
             "collection": "",
-            "imdb": "",
             "library": "",
             "name": "",
             "tags": ""
@@ -1063,7 +1062,6 @@
         "exampleNeverReap": "",
         "field": {
             "collection": "",
-            "imdbIdOrUrl": "",
             "name": "",
             "plexLibrary": "",
             "tags": ""
@@ -1107,16 +1105,11 @@
             "addTagListAria": "",
             "collectionBlurb": "",
             "collectionName": "",
-            "custom": "",
-            "imdbBlurb": "",
-            "imdbListName": "",
-            "presetsLabel": "",
             "tagsBlurb": "",
             "tagsName": "",
             "watchlistName": ""
         },
         "placeholder": {
-            "imdbId": "",
             "movies": ""
         },
         "plexError": "",
