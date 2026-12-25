@@ -605,7 +605,7 @@ describe("the expand-seasons-by-default preference", () => {
   // can pass against a preference that never loaded, which a "stays collapsed" assertion would
   // do quite happily.
   it("opens a show's season list when the preference covers this screen", async () => {
-    // jsdom has no matchMedia, so useMediaQuery reports false: the wide screen, which
+    // The setup removes matchMedia, so useMediaQuery reports false: the wide screen, which
     // "desktop" covers. This pins that the stored mode reaches the card.
     apiMock.general.mockResolvedValue({ ...DEFAULT_GENERAL, expand_seasons_mode: "desktop" });
     apiMock.candidates.mockResolvedValue(page([season(1, "condemn"), season(2, "condemn")]));
