@@ -17,8 +17,14 @@ COPY frontend/ ./
 # shipping a bundle that throws in the browser.
 RUN npm run build
 
-# ---- Stage 2: runtime --------------------------------------------------------
-FROM ghcr.io/astral-sh/uv:python3.13-bookworm-slim@sha256:531f855bda2c73cd6ef67d56b733b357cea384185b3022bd09f05e002cd144ca AS runtime
+# ---- Stage 2: uv -------------------------------------------------------------
+# Only the `uv` binary leaves this stage.
+FROM ghcr.io/astral-sh/uv:0.14.0@sha256:63f073253f2826c7776cfd6072c08003422c4ada0ed87c7edc734ad2358f2c7f AS uv
+
+# ---- Stage 3: runtime --------------------------------------------------------
+FROM python:3.13-slim-bookworm@sha256:e7eb637a371cde6969075753238611dfda78dc9eeea4b5790708ebf4f1addee7 AS runtime
+
+COPY --from=uv /uv /usr/local/bin/
 
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
