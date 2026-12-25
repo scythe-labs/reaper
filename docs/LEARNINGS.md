@@ -1579,6 +1579,8 @@ API and does not expect the lists back (Radarr issue 12262).
   weeks earlier. The popularity copy holds 73 movies.
 - **Each list belongs to one MDBList user**, who can rename or delete it. A failed read keeps the
   stored titles protected.
+- **A custom IMDb list has no replacement.** The same service answered 503 for a public list
+  id, so Reaper refuses one without a request and keeps the titles it stored.
 - **MDBList's own terms on automated reads were not found.** Its robots.txt allows a general
   client.
 

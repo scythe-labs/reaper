@@ -11,7 +11,7 @@
 //
 // The library picker lets the operator choose their own library by name, read off their own
 // server, instead of Reaper guessing one.
-import { screen, waitFor, within } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -73,48 +73,9 @@ describe("the type picker", () => {
     expect(screen.getByText("Collection")).toBeInTheDocument();
     expect(screen.getByText("Watchlist")).toBeInTheDocument();
     expect(screen.getByText("Tags")).toBeInTheDocument();
-    expect(screen.getByText("IMDb list")).toBeInTheDocument();
+    expect(screen.getByText("IMDb Top 250")).toBeInTheDocument();
+    expect(screen.getByText("IMDb Popular Movies")).toBeInTheDocument();
     await expectNoA11yViolations();
-  });
-
-  it("reveals the shipped charts behind Presets, as the app's anchored menu", async () => {
-    // The same shared popover component (`FilterMenu`) the queue's filter pickers use, not a
-    // second row of card buttons.
-    const user = userEvent.setup();
-    renderModal();
-
-    expect(screen.queryByRole("button", { name: "IMDb Top 250" })).not.toBeInTheDocument();
-    await user.click(await screen.findByRole("button", { name: "Presets" }));
-
-    const menu = screen.getByRole("list", { name: "Presets" });
-    expect(menu).toHaveClass("filter-menu");
-    expect(within(menu).getByRole("button", { name: "IMDb Top 250" })).toBeInTheDocument();
-    expect(within(menu).getByRole("button", { name: "IMDb Popular Movies" })).toBeInTheDocument();
-  });
-
-  it("Escape closes the menu and leaves the modal standing", async () => {
-    // The menu is the topmost layer, so it consumes the Escape press. If it did not, the same
-    // press would reach `ModalShell`'s window listener and close the whole modal.
-    const user = userEvent.setup();
-    const { onClose } = renderModal();
-    await user.click(await screen.findByRole("button", { name: "Presets" }));
-    expect(screen.getByRole("list", { name: "Presets" })).toBeInTheDocument();
-
-    await user.keyboard("{Escape}");
-
-    expect(screen.queryByRole("list", { name: "Presets" })).not.toBeInTheDocument();
-    expect(onClose).not.toHaveBeenCalled();
-  });
-
-  it("a click outside the card closes the menu", async () => {
-    const user = userEvent.setup();
-    renderModal();
-    await user.click(await screen.findByRole("button", { name: "Presets" }));
-    expect(screen.getByRole("list", { name: "Presets" })).toBeInTheDocument();
-
-    await user.click(screen.getByRole("heading", { name: "Add a list" }));
-
-    expect(screen.queryByRole("list", { name: "Presets" })).not.toBeInTheDocument();
   });
 });
 
@@ -357,29 +318,9 @@ describe("adding a tag list", () => {
 });
 
 describe("adding an IMDb list", () => {
-  it("takes a custom list by id, and will not save an empty one", async () => {
-    const user = userEvent.setup();
-    await openForm(user, "Custom");
-    await user.type(await screen.findByLabelText("Name"), "Films worth keeping");
-
-    expect(screen.getByRole("button", { name: "Add list" })).toBeDisabled();
-    expect(screen.getByText(/Paste the list's id or URL/)).toBeInTheDocument();
-
-    await user.type(screen.getByLabelText("List id or URL"), "ls005421403");
-    await user.click(screen.getByRole("button", { name: "Add list" }));
-
-    await waitFor(() =>
-      expect(apiMock.addList).toHaveBeenCalledWith("Films worth keeping", "imdb", {
-        list_id: "ls005421403",
-      }),
-    );
-  });
-
   it("adds the Top 250 preset with its config key, named after the chart", async () => {
     const user = userEvent.setup();
-    renderModal();
-    await user.click(await screen.findByRole("button", { name: "Presets" }));
-    await user.click(screen.getByRole("button", { name: "IMDb Top 250" }));
+    await openForm(user, "Add IMDb Top 250");
 
     expect(await screen.findByText(/The IMDb Top 250 preset\./)).toBeInTheDocument();
     expect(screen.getByLabelText("Name")).toHaveValue("IMDb Top 250");
@@ -392,9 +333,7 @@ describe("adding an IMDb list", () => {
 
   it("adds the Popular Movies preset with its own key", async () => {
     const user = userEvent.setup();
-    renderModal();
-    await user.click(await screen.findByRole("button", { name: "Presets" }));
-    await user.click(screen.getByRole("button", { name: "IMDb Popular Movies" }));
+    await openForm(user, "Add IMDb Popular Movies");
 
     await user.click(await screen.findByRole("button", { name: "Add list" }));
     await waitFor(() =>
@@ -402,6 +341,43 @@ describe("adding an IMDb list", () => {
         preset: "popular",
       }),
     );
+  });
+});
+
+describe("a custom IMDb list", () => {
+  const CUSTOM_DEF: ListConfig = {
+    id: 9,
+    name: "Films worth keeping",
+    source: "imdb",
+    config: { list_id: "ls000000000" },
+    policy_use: [],
+    authorable_media: ["movie"],
+  };
+
+  it("can be renamed, says it can't be read, and never sends its id back", async () => {
+    const user = userEvent.setup();
+    renderModal(CUSTOM_DEF);
+
+    expect(
+      await screen.findByText(
+        "IMDb list ls000000000. Reaper can no longer read custom IMDb lists.",
+      ),
+    ).toBeInTheDocument();
+    await user.type(screen.getByLabelText("Name"), "!");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() =>
+      expect(apiMock.editList).toHaveBeenCalledWith(9, { name: "Films worth keeping!" }),
+    );
+  });
+
+  it("warns that removing it is final", async () => {
+    const user = userEvent.setup();
+    renderModal(CUSTOM_DEF);
+
+    await user.click(await screen.findByRole("button", { name: "Remove list…" }));
+
+    expect(screen.getByText(/You can't add this list again\./)).toBeInTheDocument();
   });
 });
 

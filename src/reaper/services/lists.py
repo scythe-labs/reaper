@@ -59,9 +59,6 @@ if TYPE_CHECKING:
 
 log = structlog.get_logger(__name__)
 
-#: Radarr's list service, which a custom public list id is appended to.
-IMDB_LIST_BASE = "https://api.radarr.video/v1/list/imdb/"
-
 #: Public MDBList lists that copy the two IMDb charts.
 IMDB_TOP_250_URL = "https://mdblist.com/lists/snoak/imdb-top-250-movies/json"
 IMDB_POPULAR_URL = "https://mdblist.com/lists/linaspurinis/imdb-moviemeter-top-100/json"
@@ -69,9 +66,7 @@ IMDB_POPULAR_URL = "https://mdblist.com/lists/linaspurinis/imdb-moviemeter-top-1
 #: The shipped chart choices, keyed by the ``preset`` value a definition stores: the URL and
 #: the floor. The floor is the truncation guard: a chart of known size that comes back much
 #: smaller means a broken mirror, and installing it would silently stop protecting the titles
-#: that fell off. A custom list has no known size, so its floor is 1; the empty-payload
-#: refusal in ``ImdbList.fetch`` is what stands between a flaky mirror and an emptied
-#: protection.
+#: that fell off.
 IMDB_PRESETS: dict[str, tuple[str, int]] = {
     "top250": (IMDB_TOP_250_URL, 200),
     "popular": (IMDB_POPULAR_URL, 20),
@@ -228,10 +223,10 @@ def rule_name(provider: ListProvider) -> str:
 
 @dataclass(frozen=True, slots=True)
 class ImdbList:
-    """An IMDb chart, via MDBList, or a public list, via Radarr's list service. No key.
+    """An IMDb chart, via MDBList. No key.
 
-    ``variant`` is a preset key (:data:`IMDB_PRESETS`) or a public list id (``ls…``); the
-    definition on Settings -> Lists stores which. Movies only: an entry marked as anything
+    ``variant`` is a preset key (:data:`IMDB_PRESETS`), or the id of a stored custom list
+    (``ls…``), which :meth:`fetch` always refuses. Movies only: an entry marked as anything
     else is dropped, because its TMDb id is numbered in a different space.
 
     Membership is binary. ``rank`` is left ``None``, because an MDBList copy can lag the
@@ -253,7 +248,13 @@ class ImdbList:
         return self.list_name or f"IMDb {self.variant}"
 
     async def fetch(self) -> list[ListItem]:
-        url, floor = IMDB_PRESETS.get(self.variant, (IMDB_LIST_BASE + self.variant, 1))
+        preset = IMDB_PRESETS.get(self.variant)
+        if preset is None:
+            # No service answers for a custom list. Failing the check leaves the stored titles
+            # in place (:func:`sync`), and a list with none stored still degrades the scan
+            # (``snapshot.protection_sync_degradations``).
+            raise IntegrationError(self.slug, "error.integration.imdb_custom_retired")
+        url, floor = preset
         # Through clients/ like every other fetch: the shared retry, timeout, error-mapping
         # and redirect policy, instead of a bespoke httpx use down here.
         parts = urlsplit(url)
@@ -272,17 +273,13 @@ class ImdbList:
         for entry in payload:
             if entry.get("mediatype", "movie") != "movie":
                 continue
-            # MDBList's keys first, then Radarr's spelling of the same three.
-            ids = identity.ExternalIds.of(
-                imdb=entry.get("imdb_id") or entry.get("ImdbId"),
-                tmdb=entry.get("id") or entry.get("TmdbId"),
-            )
+            ids = identity.ExternalIds.of(imdb=entry.get("imdb_id"), tmdb=entry.get("id"))
             items.append(
                 ListItem(
                     media_type="movie",
                     imdb_id=ids.imdb,
                     tmdb_id=ids.tmdb,
-                    title=str(entry.get("title") or entry.get("Title") or ""),
+                    title=str(entry.get("title") or ""),
                     rank=None,  # See the class docstring.
                 )
             )
@@ -290,7 +287,7 @@ class ImdbList:
         if len(items) < floor:
             # A truncated or empty answer is worse than no answer: installing it would
             # silently stop protecting the titles that fell off. An IMDb chart is never
-            # genuinely empty, so even a floor of 1 refuses an empty custom list.
+            # genuinely empty.
             raise IntegrationError(
                 self.slug, "error.integration.imdb_list_truncated", floor=floor, count=len(items)
             )

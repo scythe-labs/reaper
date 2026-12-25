@@ -20,7 +20,6 @@ from __future__ import annotations
 
 import hashlib
 import json
-import re
 from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any, Literal
@@ -113,9 +112,9 @@ class ListDefinition:
 
     @property
     def imdb_variant(self) -> str:
-        """The mirror path variant for an ``IMDB`` definition: a preset key or a public
-        list id. Anything unrecognized reads as the Top 250, the list Reaper always ships,
-        rather than as a request the mirror will 404."""
+        """The variant for an ``IMDB`` definition: a preset key, or the id of a stored
+        custom list, which ``lists.ImdbList.fetch`` refuses. Anything unrecognized reads as
+        the Top 250, the list Reaper always ships."""
         preset = str(self.config.get("preset", "")).strip()
         if preset in lists_service.IMDB_PRESETS:
             return preset
@@ -336,19 +335,9 @@ def _clean_config(source: ListSource, config: dict[str, Any]) -> str:
         # Nothing to configure: the watchlist is the signed-in account's own.
         return json.dumps({})
     preset = str(config.get("preset", "")).strip()
-    if preset:
-        if preset not in lists_service.IMDB_PRESETS:
-            raise ListConfigError("error.lists.imdb_choice_required")
-        return json.dumps({"preset": preset})
-    # A pasted URL carries the id inside it, so the id is extracted rather than the paste
-    # being bounced back for retyping.
-    found = re.search(r"ls\d{6,}", str(config.get("list_id", "")))
-    if not found:
-        # The error text's example id is deliberately an all-zero one of the right shape,
-        # not a real one, since a real id is somebody's actual list. The modal's own copy of
-        # this sentence and the placeholder beside it spell the same example.
-        raise ListConfigError("error.lists.imdb_id_invalid")
-    return json.dumps({"list_id": found.group(0)})
+    if preset not in lists_service.IMDB_PRESETS:
+        raise ListConfigError("error.lists.imdb_choice_required")
+    return json.dumps({"preset": preset})
 
 
 async def create(

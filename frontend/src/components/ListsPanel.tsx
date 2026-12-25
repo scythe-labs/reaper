@@ -34,7 +34,7 @@ import { describeError } from "../errors";
 import { since } from "../format";
 import i18next from "../i18n";
 import { composeIn } from "../why";
-import { ListModal } from "./ListModal";
+import { isCustomImdb, ListModal } from "./ListModal";
 import { Notice } from "./Notice";
 import { useWaitingForPlex } from "../useScanStatus";
 import { rescanHeading, rescanQueuedLead } from "./PolicySimulator";
@@ -251,6 +251,7 @@ function ListRow({
   tone,
   chipTitle,
   meta,
+  note,
   error,
   checking,
   onCheck,
@@ -267,9 +268,12 @@ function ListRow({
    *  where there is nothing to say (not in use, never checked). */
   chipTitle?: string | undefined;
   meta: string | null;
+  /** A standing fact about the list that is not a failure, under the meta line. */
+  note?: string | null;
   error?: string | null;
   checking: boolean;
-  onCheck: () => void;
+  /** Absent for a list no check can read. */
+  onCheck?: (() => void) | undefined;
   /** Absent for a row stored before its definition existed, which has nothing to edit. */
   onEdit?: (() => void) | undefined;
   /** Why the last check pressed on this row failed. Rendered here rather than in a page-level
@@ -295,6 +299,7 @@ function ListRow({
         <div className="jobrow-desc">{detail}</div>
         {children}
         {meta !== null && <div className="jobrow-sched">{meta}</div>}
+        {note != null && <div className="jobrow-desc">{note}</div>}
         {/* The service's own words, which name the thing to go and fix: a library not called
             what Reaper asked for, a tag that was renamed. Also from outside the app. */}
         {error != null && <div className="jobrow-desc list-error">{error}</div>}
@@ -316,18 +321,20 @@ function ListRow({
             </button>
           )}
         </span>
-        <span className="slot-act">
-          <button
-            className="primary"
-            // The state is in the accessible name and the visible words lead, so voice
-            // control still reaches the button while it is working (the shape JobRow uses).
-            aria-label={t("lists.row.checkAriaLabel", { checking: checkingState, title })}
-            onClick={onCheck}
-            disabled={checking}
-          >
-            {t("lists.row.checkButton", { checking: checkingState })}
-          </button>
-        </span>
+        {onCheck && (
+          <span className="slot-act">
+            <button
+              className="primary"
+              // The state is in the accessible name and the visible words lead, so voice
+              // control still reaches the button while it is working (the shape JobRow uses).
+              aria-label={t("lists.row.checkAriaLabel", { checking: checkingState, title })}
+              onClick={onCheck}
+              disabled={checking}
+            >
+              {t("lists.row.checkButton", { checking: checkingState })}
+            </button>
+          </span>
+        )}
       </div>
     </div>
   );
@@ -606,10 +613,22 @@ export function ListsPanel({
             spanned,
             definition.source === "arr_tag",
           );
-          const shown =
-            mine.length === 0
+          // A custom IMDb list can never be read again, whatever its last check says. With
+          // titles stored it goes on protecting them, so it warns rather than reads as broken.
+          const retired = isCustomImdb(definition);
+          const described = retired
+            ? describe("failing", items, used)
+            : mine.length === 0
               ? describe("never_checked", 0, used)
               : describe(state, items, used, coverage);
+          const shown =
+            retired && used && items > 0
+              ? {
+                  ...described,
+                  label: t("lists.describe.noLongerUpdatesLabel"),
+                  tone: "warn" as const,
+                }
+              : described;
           // What the chip says on hover, only for a list a rule actually covers.
           const chipTitle = used ? protectingTitle(coverage) : undefined;
           // A row with nothing stored is the one whose count a running check contradicts:
@@ -641,7 +660,11 @@ export function ListsPanel({
             .map((r) => r.last_checked_at)
             .filter((v): v is string => v !== null)
             .sort();
-          const errors = [...new Set(mine.map((r) => r.error).filter(Boolean))];
+          const errors = retired
+            ? items > 0
+              ? []
+              : [t("lists.retired.empty")]
+            : [...new Set(mine.map((r) => r.error).filter(Boolean))];
           const across =
             definition.source === "arr_tag" && mine.length > 1
               ? t("lists.meta.across", { n: mine.length })
@@ -660,9 +683,16 @@ export function ListsPanel({
                 across +
                 sourceHint(definition)
               }
+              note={
+                retired && items > 0
+                  ? used
+                    ? t("lists.retired.stored")
+                    : t("lists.retired.note")
+                  : null
+              }
               error={errors.length ? errors.join(" ") : null}
               checking={busy(definition.id)}
-              onCheck={() => check.mutate(definition.id)}
+              onCheck={retired ? undefined : () => check.mutate(definition.id)}
               onEdit={() => setModal({ list: definition })}
               checkError={
                 failedTarget === definition.id && check.error ? describeError(check.error) : null

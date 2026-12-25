@@ -849,6 +849,7 @@
       "cross_origin_redirect_refused": "The service tried to redirect somewhere else. Reaper won't send your credentials there.",
       "history_rows_unservable": "{count} watch-history rows couldn't be read, so the sweep stopped.",
       "http_failure": "The service answered with an error (HTTP {status}).",
+      "imdb_custom_retired": "Reaper can no longer read custom IMDb lists.",
       "imdb_list_truncated": "That list came back too short to trust, so Reaper left the stored one in place.",
       "keep_tag_missing": "The keep tag {names} doesn't exist there anymore, so anything that used to carry it is no longer protected. The keep list was left as it was, so add the tag back or take it out of your keep tags.",
       "library_not_found": "There's no library called \"{name}\" anymore.",
@@ -878,8 +879,7 @@
     },
     "lists": {
       "collection_required": "Say which collection in that library to read.",
-      "imdb_choice_required": "Pick one of the IMDb presets, or paste a list id instead.",
-      "imdb_id_invalid": "Paste the list's id or URL. An IMDb list id looks like ls000000000.",
+      "imdb_choice_required": "Pick one of the IMDb charts.",
       "library_required": "Say which Plex library to look in.",
       "name_exists": "You already have a list with that name. Pick another.",
       "name_has_comma": "A list name can't have a comma in it. Reaper separates names with one.",
@@ -1523,7 +1523,6 @@
     "addList": "Add a list",
     "blocked": {
       "collection": "Say which collection in that library to read.",
-      "imdb": "Paste the list's id or URL. An IMDb list id looks like ls000000000.",
       "library": "Say which Plex library to look in.",
       "name": "Give the list a name, so you can pick it out on the Policy screen.",
       "tags": "Add at least one tag, spelled as it appears in Sonarr or Radarr."
@@ -1537,6 +1536,7 @@
       "cached": "{titles} cached.",
       "checkTheOneYouMeant": "Check it's the one you meant.",
       "inUseLabel": "In use",
+      "noLongerUpdatesLabel": "No longer updates",
       "notCheckedLabel": "Not checked yet",
       "notInUseLabel": "Not in use",
       "notWorkingLabel": "Not working",
@@ -1550,7 +1550,6 @@
     "exampleNeverReap": "Never Reap",
     "field": {
       "collection": "Collection",
-      "imdbIdOrUrl": "List id or URL",
       "name": "Name",
       "plexLibrary": "Plex library",
       "tags": "Tags"
@@ -1591,29 +1590,32 @@
     "picker": {
       "addPlexCollectionAria": "Add a Plex collection",
       "addPlexWatchlistAria": "Add a Plex watchlist",
+      "addPresetAria": "Add {label}",
       "addTagListAria": "Add a tag list",
       "collectionBlurb": "A collection you curate in the Plex app.",
       "collectionName": "Collection",
-      "custom": "Custom",
-      "imdbBlurb": "A public IMDb list or chart, refreshed on its own.",
-      "imdbListName": "IMDb list",
-      "presetsLabel": "Presets",
       "tagsBlurb": "Titles carrying tags you pick, read from every connected server.",
       "tagsName": "Tags",
       "watchlistName": "Watchlist"
     },
     "placeholder": {
-      "imdbId": "ls000000000, or paste the list's URL",
       "movies": "Movies"
     },
     "plexError": "Reaper couldn't reach Plex, so its collections were not checked: {error}",
     "plexWatchlistDescription": "The watchlist of the Plex account Reaper is signed in with.",
+    "presetBlurb": "{key, select, top250 {The highest-rated movies on IMDb, refreshed on its own.} popular {What people are looking up on IMDb now, refreshed on its own.} other {}}",
     "presetLabel": "{key, select, top250 {IMDb Top 250} popular {IMDb Popular Movies} other {{key}}}",
     "protectingTitle": "{only, select, true {Protecting {words} only} other {Protecting {words}}}",
     "removeButton": "{removing, select, true {Removing…} other {Remove list}}",
     "removeError": "The list wasn't removed: {error}",
     "removeListEllipsis": "Remove list…",
     "removeWarning": "Anything this list was keeping can be deleted by the next scan. Its keep rules on Policy go with it. Reaper does not delete the collection or the tags themselves, only its own record of them.",
+    "removeWarningRetired": "Anything this list was keeping can be deleted by the next scan. Its keep rules on Policy go with it. You can't add this list again.",
+    "retired": {
+      "empty": "Reaper can no longer read custom IMDb lists, so this one protects nothing. Remove it.",
+      "note": "Reaper can no longer read custom IMDb lists.",
+      "stored": "Reaper can no longer read custom IMDb lists. It still uses the titles it has."
+    },
     "row": {
       "checkAriaLabel": "{checking, select, true {Checking…, {title}} other {Check now, {title}}}",
       "checkButton": "{checking, select, true {Checking…} other {Check now}}",

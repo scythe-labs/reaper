@@ -486,7 +486,7 @@ _ID_PAYLOAD_KEYS = frozenset({"imdbId", "ImdbId", "tmdbId", "TmdbId", "tvdbId", 
 #: How many of those literals ``src/`` holds, reconciled by hand against the files. Counting
 #: the population the ban itself scans matters because a flag-shaped assertion alone cannot
 #: tell a compliant site from one the parse silently missed.
-ID_PAYLOAD_KEY_READS = 25
+ID_PAYLOAD_KEY_READS = 23
 
 #: Reads exempted from the identity-read requirement, classified here in writing.
 _NOT_AN_IDENTITY_READ = {
@@ -4403,7 +4403,7 @@ def test_the_never_loaded_sentences_are_pinned_per_sentence() -> None:
 _FIELD_SM_CONTAINERS = {
     "frontend/src/components/DiscordModal.tsx": {"label": 1},
     "frontend/src/components/JobsPanel.tsx": {"label": 2},
-    "frontend/src/components/ListModal.tsx": {"div": 1, "label": 4},
+    "frontend/src/components/ListModal.tsx": {"div": 1, "label": 3},
     "frontend/src/components/NotificationsPanel.tsx": {"label": 1},
     "frontend/src/components/RestoreCard.tsx": {"label": 1},
     "frontend/src/components/SecurityPanel.tsx": {"label": 3},

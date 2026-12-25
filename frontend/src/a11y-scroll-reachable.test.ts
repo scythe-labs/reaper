@@ -107,7 +107,7 @@ const CONTAINERS: Record<string, Container> = {
   ".filter-menu": {
     file: "components/FilterMenu.tsx",
     reach: "has-controls",
-    why: "every row of the menu is a <button>; the queue's filter pickers and the list modal's presets both render this one component",
+    why: "every row of the menu is a <button>; the queue's filter pickers render this component",
   },
   ".bulk-bar": {
     file: "components/ReviewQueue.tsx",
