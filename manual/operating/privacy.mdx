@@ -24,11 +24,12 @@ A [backup](/operating/backups) carries all of it. Keep a backup file as carefull
 
 ## What leaves your server
 
-Reaper talks to the addresses you enter, plus four fixed ones:
+Reaper talks to the addresses you enter, plus five fixed ones:
 
 - **plex.tv**, when you sign in with Plex or pick your server. Plex sees that sign-in the same way it sees any Plex app.
 - **GitHub**, once a night, to ask whether a newer Reaper exists. Nothing about your library or your settings goes with the question. Set `REAPER_UPDATE_CHECK=false` to stop it, and no request leaves the box.
 - **IMDb**, for the public ratings file that the rating protection reads. It is the same anonymous download everyone gets, and it names nothing.
+- **MDBList**, for the IMDb Top 250 and IMDb Popular lists, if you use them. Reaper downloads a public list, and nothing about your library goes with the request.
 - **Discord**, only if you add a webhook. Those messages carry titles from your library into that channel, so pick a channel you are happy for those titles to sit in.
 
 <Callout tone="caution">

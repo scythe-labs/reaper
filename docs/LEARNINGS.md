@@ -1568,16 +1568,21 @@ of the title," so it is a good cheap default but collapses two copies to one; th
 (with its instance) names one file the request was actually routed to, so it is the reliable
 override. Layer them: cheap-and-usually-right under declared-and-always-right.
 
-### The IMDb Top 250 mirror carries no rank
+### The IMDb charts come from MDBList (2026-12-24)
 
-`https://api.radarr.video/v1/list/imdb/top250` returns 250 items with `TmdbId` and
-`ImdbId`, no auth — but **no rank, position or order field**, and the entries come back
-in roughly *chronological* order (the oldest film in the chart is first).
+Radarr's list service answers 404 for `list/imdb/top250` since 2026-12-11 and for
+`list/imdb/popular` since 2026-12-12. A Radarr contributor put it down to a change in IMDb's
+API and does not expect the lists back (Radarr issue 12262).
 
-Taking the array index as a chart position would report the earliest film as "#1 on the
-IMDb Top 250" — false, and the why-panel would be confidently lying to the user.
+- **The replacement is two public MDBList lists**, read as JSON with no key. The Top 250 copy
+  holds 250 movies, each with an IMDb and a TMDb id. All but two were on the copy stored six
+  weeks earlier. The popularity copy holds 73 movies.
+- **Each list belongs to one MDBList user**, who can rename or delete it. A failed read keeps the
+  stored titles protected.
+- **MDBList's own terms on automated reads were not found.** Its robots.txt allows a general
+  client.
 
-⇒ Membership is binary. Never infer rank from array position.
+⇒ Membership is binary. MDBList's `rank` is a position on its copy, so it is never shown.
 
 ### Plex `/api/v2/resources` (v1 XML) silently omits some owned servers
 
