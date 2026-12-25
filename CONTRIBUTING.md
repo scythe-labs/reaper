@@ -339,6 +339,29 @@ find that. Base images are the exception at three days, because there a new dige
 the security patch. Neither delay applies to a fix for a published advisory, which arrives at
 once.
 
+### The base image
+
+The container runs on Debian 12, from the official `python:3.13-slim-bookworm` image, pinned
+by digest in the `Dockerfile`. Docker rebuilds that tag when Debian or Python ships a fix, and
+Dependabot offers the new digest. Astral publishes no uv image on Debian 12, so the build
+copies the `uv` binary from Astral's own image. uv does every install, so the build removes
+pip.
+
+A tag that stops being built raises no error. Its digest stays the same, Dependabot offers
+nothing, and the image keeps its old packages. If no pull request has moved the `python`
+digest for two months, open
+[`versions.json`](https://github.com/docker-library/python/blob/master/versions.json) in the
+official image's repository. Docker still builds the tag while `slim-bookworm` is listed under
+`3.13`. Debian ends its security updates for Debian 12 on June 30, 2028, so move before then
+even if the tag is still built.
+
+To move, change the tag in the last `FROM` line to `python:3.13-slim-<codename>`, with the
+newest Debian codename listed under `3.13`, and pin the digest of the new tag. Open a pull
+request, and CI builds its image. Start that image with `scripts/try-image.sh up --pr <number>`
+and check that it reports healthy and the web interface loads. Then scan the image with
+`trivy image --ignore-unfixed`. Keep Python on 3.13 in the same pull request, because the
+tests in `ci.yml` run on 3.13.
+
 ### Every timestamp is an integer
 
 Timestamps are UTC instants stored as integer unix epochs (`src/reaper/db/types.py`) and
