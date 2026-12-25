@@ -16,7 +16,7 @@ dependencies = [
     # Web
     "fastapi>=0.165.2",          # >=0.138 for app.frontend(), >=0.135 for fastapi.sse
     "starlette>=1.10.0,<2.0.0",   # PIN: 1.0 removed on_startup/on_shutdown; FastAPI declares no upper bound
-    "uvicorn[standard]>=0.54.0",
+    "uvicorn[standard]>=0.56.0",
     "pydantic>=2.14.4",
     "pydantic-settings>=2.16.4",
     "python-dotenv>=1.2.4",      # imported directly (config.load_raw_env), not only transitively
