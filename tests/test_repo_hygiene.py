@@ -8256,8 +8256,8 @@ _DOCKERFILE_FROM = re.compile(
     r"^[ \t]*FROM\s+(?:--\S+\s+)*(\S+)(?:\s+AS\s+(\S+))?", re.IGNORECASE | re.MULTILINE
 )
 
-#: The frontend build stage and the runtime stage.
-_EXPECTED_DOCKERFILE_FROMS = 2
+#: The frontend build stage, the uv stage and the runtime stage.
+_EXPECTED_DOCKERFILE_FROMS = 3
 
 
 def test_every_dockerfile_base_image_is_pinned_by_digest() -> None:
