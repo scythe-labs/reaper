@@ -76,11 +76,12 @@ updates:
 
   # The three digest-pinned images in the Dockerfile.
   #
-  # `python` moves by digest alone, which is exactly the patched-layer case this file exists
-  # for. Its minor stays a human decision, because the tests run on the Python that `ci.yml`
-  # installs and the image has to run on the same one. `uv` moves by version.
+  # `python` moves by digest alone. Its minor must match the Python that `ci.yml` installs.
   #
-  # `node`'s tag does carry a version, and "the newest major" is the wrong answer for it.
+  # `uv` moves by version. It must come from Docker Hub, because Dependabot reads no release
+  # date from ghcr.io and skips the cooldown there.
+  #
+  # `node`'s tag carries a version too, and "the newest major" is the wrong answer for it.
   # Node promotes only even majors to LTS; an odd one is end-of-life within about eight
   # months, and the first pull request this file ever opened proposed 24 to 25, which had
   # been dead for two months when it was raised. So a major stays a human decision, made on
