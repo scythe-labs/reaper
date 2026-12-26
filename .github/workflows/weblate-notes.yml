@@ -12,8 +12,8 @@
 # Scoped to the two files that can change what this job does, the same reasoning
 # `docs-deploy.yml` scopes itself to `manual/` and `website/`: a workflow with its own
 # `paths` filter is invisible to `ci.yml`'s `changes` job, so `tests/test_repo_hygiene.py`
-# pins this list by name alongside codeql.yml's and docs-deploy.yml's, and CLAUDE.md's
-# "Which jobs appear" paragraph says so in prose.
+# pins this list by name alongside codeql.yml's and docs-deploy.yml's, and the ship
+# skill's "Which jobs run" paragraph says so in prose.
 name: Weblate notes
 
 on:

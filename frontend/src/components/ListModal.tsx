@@ -21,15 +21,14 @@
 // fires when the server's wording moves, so the copies cannot drift silently.
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { useState, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 
 import { api, type ListConfig, type ListConfigBody } from "../api";
-import { useBackCloseMirror, useBackGuard } from "../backnav";
+import { useBackCloseMirror } from "../backnav";
 import { describeError } from "../errors";
 import i18next from "../i18n";
 import { usePlexLibraries } from "../usePlexLibraries";
-import { FilterMenu } from "./FilterMenu";
 import { ModalShell } from "./ModalShell";
 import { Notice } from "./Notice";
 import { Segmented } from "./Segmented";
@@ -38,7 +37,7 @@ import { TagsEditor } from "./TagsEditor";
 type Source = ListConfig["source"];
 
 /** Which control the "why Add is off" sentence is about, so it can be bound to that control. */
-type BlockedField = "name" | "library" | "collection" | "tags" | "imdb";
+type BlockedField = "name" | "library" | "collection" | "tags";
 
 const BLOCKED_ID = "list-modal-blocked";
 
@@ -63,21 +62,25 @@ function presetLabel(key: string): string {
   return i18next.t("lists.presetLabel", { key });
 }
 
+/** Whether this is a stored custom IMDb list, one saved by its own list id. Reaper cannot
+ *  read those (`services.lists.ImdbList.fetch`), so the list keeps the titles it has stored
+ *  and never gains another. */
+export function isCustomImdb(list: ListConfig): boolean {
+  return list.source === "imdb" && !list.config.preset && !!list.config.list_id;
+}
+
 /** One card in the type picker. */
 function PickCard({
   name,
   blurb,
-  cardRef,
   children,
 }: {
   name: string;
   blurb: string;
-  /** For a card holding a popover: the outside-click close checks containment on this. */
-  cardRef?: React.Ref<HTMLDivElement>;
   children: React.ReactNode;
 }) {
   return (
-    <div className="pick-card" ref={cardRef}>
+    <div className="pick-card">
       <span className="nm">{name}</span>
       <p>{blurb}</p>
       {children}
@@ -136,43 +139,12 @@ export function ListModal({
   const [view, setView] = useState<"picker" | "form" | "confirm">(editing ? "form" : "picker");
   const [source, setSource] = useState<Source>(editing?.source ?? "plex_collection");
   const [preset, setPreset] = useState<string | null>(editing?.config.preset ?? null);
-  const [presetsOpen, setPresetsOpen] = useState(false);
-  /** The IMDb card, which anchors the presets menu; a press outside it closes the menu. */
-  const presetsRef = useRef<HTMLDivElement>(null);
-
-  // Back closes the open presets menu rather than the layer beneath it, the same contract the
-  // queue's filter popover and the spare menu keep (`ReviewQueue`, `OverrideControls`). Without
-  // this, the press would skip the menu, land on the Settings section frame instead, and
-  // navigate the panel behind the modal while the menu was still drawn.
-  useBackGuard(presetsOpen, () => setPresetsOpen(false));
-
-  // Close the open presets menu on an outside click or Escape, the queue's menu contract.
-  useEffect(() => {
-    if (!presetsOpen) return;
-    const onDown = (e: MouseEvent) => {
-      if (!presetsRef.current?.contains(e.target as Node)) setPresetsOpen(false);
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      // The menu is the newest layer, so it consumes the press: ModalShell's Escape sits on
-      // `window`, and without this stop the same press would tear down the whole modal.
-      e.stopPropagation();
-      setPresetsOpen(false);
-    };
-    document.addEventListener("mousedown", onDown);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("mousedown", onDown);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [presetsOpen]);
 
   const [name, setName] = useState(editing?.name ?? "");
   const [library, setLibrary] = useState(editing?.config.library ?? "");
   const [collection, setCollection] = useState(editing?.config.collection ?? "");
   const [tags, setTags] = useState<string[]>(editing?.config.tags ?? []);
   const [match, setMatch] = useState<"any" | "all">(editing?.config.match ?? "any");
-  const [imdbId, setImdbId] = useState(editing?.config.list_id ?? "");
 
   const openForm = (next: Source) => {
     setSource(next);
@@ -214,7 +186,7 @@ export function ListModal({
   const body = (): ListConfigBody => {
     if (source === "plex_collection") return { library, collection };
     if (source === "arr_tag") return { tags, match };
-    if (source === "imdb") return preset ? { preset } : { list_id: imdbId };
+    if (source === "imdb" && preset) return { preset };
     return {};
   };
 
@@ -236,7 +208,6 @@ export function ListModal({
     preset !== (editing?.config.preset ?? null) ||
     library !== (editing?.config.library ?? "") ||
     collection !== (editing?.config.collection ?? "") ||
-    imdbId !== (editing?.config.list_id ?? "") ||
     match !== (editing?.config.match ?? "any") ||
     JSON.stringify(tags) !== JSON.stringify(editing?.config.tags ?? []);
 
@@ -307,9 +278,6 @@ export function ListModal({
     }
     if (source === "arr_tag") {
       return tags.length === 0 ? { on: "tags", why: t("lists.blocked.tags") } : null;
-    }
-    if (source === "imdb" && !preset && !imdbId.trim()) {
-      return { on: "imdb", why: t("lists.blocked.imdb") };
     }
     return null;
   })();
@@ -407,52 +375,20 @@ export function ListModal({
           <div className="pick-group">
             <h3>{t("common.brand.imdb")}</h3>
             <div className="pick-grid">
-              <PickCard
-                name={t("lists.picker.imdbListName")}
-                blurb={t("lists.picker.imdbBlurb")}
-                cardRef={presetsRef}
-              >
-                <div className="acts">
-                  <button type="button" className="ghost sm" onClick={() => openForm("imdb")}>
-                    {t("lists.picker.custom")}
-                  </button>
-                  {/* The menu is anchored on this wrapper, so it aligns to the button that
-                      opens it rather than to the whole row. */}
-                  <span className="preset-anchor">
-                    {/* The name is "Presets" alone: the arrow is decoration a reader may voice
-                        as a shape name, and aria-expanded already says what it draws. */}
+              {IMDB_PRESETS.map((key) => (
+                <PickCard key={key} name={presetLabel(key)} blurb={t("lists.presetBlurb", { key })}>
+                  <div className="acts">
                     <button
                       type="button"
                       className="ghost sm"
-                      aria-label={t("lists.picker.presetsLabel")}
-                      aria-expanded={presetsOpen}
-                      aria-controls={presetsOpen ? "imdb-preset-menu" : undefined}
-                      onClick={() => setPresetsOpen((v) => !v)}
+                      aria-label={t("lists.picker.addPresetAria", { label: presetLabel(key) })}
+                      onClick={() => openPreset(key)}
                     >
-                      {t("lists.picker.presetsLabel")} <span aria-hidden="true">▾</span>
+                      {t("common.add")}
                     </button>
-                    {presetsOpen && (
-                      <FilterMenu
-                        id="imdb-preset-menu"
-                        label={t("lists.picker.presetsLabel")}
-                        anchorClass="preset-anchor"
-                      >
-                        {IMDB_PRESETS.map((key) => (
-                          <li key={key}>
-                            <button
-                              type="button"
-                              className="filter-mi"
-                              onClick={() => openPreset(key)}
-                            >
-                              {presetLabel(key)}
-                            </button>
-                          </li>
-                        ))}
-                      </FilterMenu>
-                    )}
-                  </span>
-                </div>
-              </PickCard>
+                  </div>
+                </PickCard>
+              ))}
             </div>
           </div>
           <div className="add-actions">
@@ -497,7 +433,9 @@ export function ListModal({
             // membership is keyed on a slug carrying the source, so changing it here would
             // leave the old list enabled and still protecting.
             <p className="help">
-              {t("lists.help.sourceLocked", { sourceName: sourceName(editing.source) })}
+              {isCustomImdb(editing)
+                ? `${t("lists.sourceHint.imdbList", { id: editing.config.list_id })} ${t("lists.retired.note")}`
+                : t("lists.help.sourceLocked", { sourceName: sourceName(editing.source) })}
             </p>
           )}
 
@@ -573,22 +511,11 @@ export function ListModal({
             </div>
           )}
 
-          {source === "imdb" &&
-            (preset ? (
-              <p className="help">
-                {t("lists.help.presetDescription", { label: presetLabel(preset) })}
-              </p>
-            ) : (
-              <label className="field-sm">
-                <span className="field-label">{t("lists.field.imdbIdOrUrl")}</span>
-                <input
-                  value={imdbId}
-                  onChange={(e) => setImdbId(e.target.value)}
-                  placeholder={t("lists.placeholder.imdbId")}
-                  aria-describedby={describedBy("imdb")}
-                />
-              </label>
-            ))}
+          {source === "imdb" && preset && (
+            <p className="help">
+              {t("lists.help.presetDescription", { label: presetLabel(preset) })}
+            </p>
+          )}
 
           {save.error && (
             <Notice tone="error">
@@ -624,7 +551,9 @@ export function ListModal({
 
       {view === "confirm" && editing && (
         <div className="service-form">
-          <p>{t("lists.removeWarning")}</p>
+          <p>
+            {isCustomImdb(editing) ? t("lists.removeWarningRetired") : t("lists.removeWarning")}
+          </p>
           {remove.error && (
             <Notice tone="error">
               {t("lists.removeError", { error: describeError(remove.error) })}

@@ -12,7 +12,7 @@
 // answering `true` to every query cannot catch a bug at the wrong boundary, since it makes both
 // numbers look alike, so the band test answers per query instead.
 //
-// jsdom has no `matchMedia`, so `useMediaQuery` reports false and an unstubbed test sees the
+// The setup removes `matchMedia`, so `useMediaQuery` reports false and an unstubbed test sees the
 // wide screen. `stubMatchMedia(true)` is the phone.
 import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";

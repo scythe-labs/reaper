@@ -1214,7 +1214,7 @@ export type ListConfigBody = {
   match?: "any" | "all";
   /** `imdb`: a shipped chart's key ("top250", "popular")... */
   preset?: string;
-  /** ...or a public list's id. The server accepts a pasted URL and keeps the id inside it. */
+  /** ...or the id of a stored custom list. The server refuses a new one. */
   list_id?: string;
 };
 

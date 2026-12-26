@@ -368,8 +368,12 @@ async def sync_section(
     # When every current member is leaving (a plain clear, or a total list swap where
     # nothing carries over), the whole collection goes in one request rather than one detach
     # per member. Checked above the write because the rename reads it: re-titling a
-    # collection this pass is about to delete would be a wasted round trip.
-    clears_collection = bool(on_collection) and set(collection_plan.to_remove) == on_collection
+    # collection this pass is about to delete would be a wasted round trip. An empty
+    # collection counts as cleared: Plex keeps one after its last title is deleted and
+    # answers 400 to an add, so the shelf has to be created again.
+    clears_collection = (
+        collection_key is not None and set(collection_plan.to_remove) == on_collection
+    )
     # The rename is work of its own, so a pass with nothing else to do still writes.
     carries_a_rename = rename_to is not None or drop_stale is not None or bool(stale_labeled)
     if apply and (carries_a_rename or not (collection_plan.is_noop and label_plan.is_noop)):

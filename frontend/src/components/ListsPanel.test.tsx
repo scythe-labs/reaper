@@ -195,6 +195,51 @@ describe("the Lists panel", () => {
     expect(screen.getByText("Sonarr refused the request")).toBeInTheDocument();
   });
 
+  describe("a custom IMDb list", () => {
+    const CUSTOM_DEF: ListConfig = {
+      ...IMDB_DEF,
+      name: "Films worth keeping",
+      config: { list_id: "ls000000000" },
+    };
+    const FAILED: ProtectionList = { ...WORKING, state: "failing", error: "HTTP 503" };
+
+    it("says it no longer updates while its stored titles still count", async () => {
+      seed([CUSTOM_DEF], [{ ...FAILED, item_count: 42 }]);
+      renderPanel();
+
+      expect(await screen.findByText("No longer updates")).toHaveClass("status-warn");
+      expect(screen.getByText(/42 titles cached\./)).toBeInTheDocument();
+      expect(
+        screen.getByText(
+          "Reaper can no longer read custom IMDb lists. It still uses the titles it has.",
+        ),
+      ).toBeInTheDocument();
+      expect(screen.queryByText("HTTP 503")).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: /Check now/ })).not.toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Edit Films worth keeping" })).toBeInTheDocument();
+    });
+
+    it("asks for its removal when nothing was ever stored", async () => {
+      seed([CUSTOM_DEF], [{ ...FAILED, item_count: 0 }]);
+      renderPanel();
+
+      expect(await screen.findByText("Not working")).toBeInTheDocument();
+      expect(
+        screen.getByText(
+          "Reaper can no longer read custom IMDb lists, so this one protects nothing. Remove it.",
+        ),
+      ).toBeInTheDocument();
+    });
+
+    it("claims no use of its titles when no keep rule names it", async () => {
+      seed([{ ...CUSTOM_DEF, policy_use: [] }], [{ ...FAILED, item_count: 42 }]);
+      renderPanel();
+
+      expect(await screen.findByText("Not in use")).toBeInTheDocument();
+      expect(screen.getByText("Reaper can no longer read custom IMDb lists.")).toBeInTheDocument();
+    });
+  });
+
   it("does not call an empty list working, however well the check went", async () => {
     // An empty list can still show a green, working check: the sync succeeded, so `working` is
     // correct about the check itself. But a green chip on an empty list tells the operator they

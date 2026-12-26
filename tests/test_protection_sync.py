@@ -28,7 +28,11 @@ from reaper.services import history_sync, lists
 from reaper.services.list_config import ListDefinition
 from reaper.services.lists import IMDB_TOP_250_URL, ArrTagRule, ListKind, ListSource, memberships
 from reaper.services.season_scan import SonarrSource
-from reaper.services.snapshot import _watch_stats, sync_protection_lists
+from reaper.services.snapshot import (
+    _watch_stats,
+    protection_sync_degradations,
+    sync_protection_lists,
+)
 from tests._fakes import FakeSonarr
 
 pytestmark = pytest.mark.httpx2(assert_all_called=False)
@@ -93,7 +97,7 @@ def _top250_payload(count: int = 250) -> list[dict[str, object]]:
     # out (`identity._clean_imdb`), so a fixture starting at zero would hand its first entry
     # an id that is stored under nothing. The same fixture also lives in `test_lists.py`.
     return [
-        {"ImdbId": f"tt{i:07d}", "TmdbId": 1000 + i, "Title": f"Film {i}"}
+        {"imdb_id": f"tt{i:07d}", "id": 1000 + i, "title": f"Film {i}", "mediatype": "movie"}
         for i in range(1, count + 1)
     ]
 
@@ -281,7 +285,7 @@ class TestANarrowedPassSweepsOnlyTheListItChecked:
             config={"preset": "popular"},
             enabled=True,
         )
-        httpx2_mock.get(lists.IMDB_LIST_BASE + "popular").mock(
+        httpx2_mock.get(lists.IMDB_POPULAR_URL).mock(
             return_value=httpx.Response(200, json=_top250_payload(count=60))
         )
         await sync_protection_lists(engine, definitions=[IMDB, popular])
@@ -331,6 +335,37 @@ class TestOneFailingListDoesNotSinkTheScan:
         outcome = synced[IMDB_SLUG]
         assert isinstance(outcome, str)
         assert "error" in outcome
+
+    async def test_a_custom_imdb_list_keeps_what_it_stored_and_blocks_when_it_stored_nothing(
+        self, engine: AsyncEngine, httpx2_mock: respx.Router, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """No check on a custom list can succeed. The titles it stored must go on protecting,
+        and a list that never stored any must still stop the scan from deleting."""
+        custom = ListDefinition(
+            id=7,
+            name="Mine",
+            source=ListSource.IMDB,
+            config={"list_id": "ls000000001"},
+            enabled=True,
+        )
+        slug = "imdb-ls000000001-list7"
+
+        synced = await sync_protection_lists(engine, definitions=[custom])
+        reasons = await protection_sync_degradations(engine, synced)
+        assert len(reasons) == 1 and "Mine" in reasons[0]
+
+        with monkeypatch.context() as readable:
+            readable.setitem(lists.IMDB_PRESETS, "ls000000001", (lists.IMDB_POPULAR_URL, 1))
+            httpx2_mock.get(lists.IMDB_POPULAR_URL).mock(
+                return_value=httpx.Response(200, json=_top250_payload(count=3))
+            )
+            assert await sync_protection_lists(engine, definitions=[custom]) == {slug: 3}
+
+        synced = await sync_protection_lists(engine, definitions=[custom])
+
+        assert str(synced[slug]).startswith("error:")
+        assert await protection_sync_degradations(engine, synced) == []
+        assert await memberships(engine, media_type="movie", imdb_id="tt0000001")
 
     async def test_a_truncated_list_is_refused(
         self, engine: AsyncEngine, httpx2_mock: respx.Router

@@ -12,12 +12,10 @@ and there is no new screen to learn. Reaper just reads it.
 
 *arr tag: also zero configuration. Tag a series `reaper-keep` in Sonarr.
 
-IMDb Top 250: one click. Served by Radarr's own list service at
-``https://api.radarr.video/v1/list/imdb/top250``, 250 items with `TmdbId` and `ImdbId`,
-no auth required, verified live. IMDb has no official API for the chart, and its
-non-commercial datasets do not contain the ranking, since it uses an unpublished
-weighted formula. This mirror is the right answer; do not try to derive the ranking or
-scrape it.
+IMDb Top 250: one click. Read from a public MDBList list that copies the chart, with an
+IMDb and a TMDb id on every entry and no auth required. IMDb has no official API for the
+chart, and its non-commercial datasets do not contain the ranking, since it uses an
+unpublished weighted formula. Do not try to derive the ranking or scrape it.
 
 ## Rank, where a source actually has one
 
@@ -25,11 +23,9 @@ A list can act as a hard gate that never deletes anything, or as a soft signal t
 lowers the deletion score by some weighted amount. This is set per list, not globally:
 "IMDb Top 250" deserves a gate, while "films I might like" deserves a nudge.
 
-``rank`` is stored when the source provides one, and left ``None`` otherwise. The IMDb
-Top 250 mirror does not provide one: its payload has no rank field and comes back in
-roughly chronological order. Inferring rank from array position would report "The Kid
-is #1 on the IMDb Top 250," which is false, so this module does not do that. Being on
-the list is itself the signal.
+``rank`` is stored when the source provides one, and left ``None`` otherwise. It stays
+``None`` for an IMDb chart: MDBList's ``rank`` is the position on MDBList's own copy, which
+can lag the chart. Being on the list is itself the signal.
 """
 
 from __future__ import annotations
@@ -63,21 +59,17 @@ if TYPE_CHECKING:
 
 log = structlog.get_logger(__name__)
 
-#: Radarr's own list mirror, the sanctioned source for IMDb charts and public lists (see
-#: the module docstring). Path suffix per variant: a preset name maps to its chart path,
-#: anything else is a public list id appended as-is. All three verified live: ``top250``,
-#: ``popular``, and ``/ls<digits>`` each return the same ``TmdbId``/``ImdbId`` array.
-IMDB_LIST_BASE = "https://api.radarr.video/v1/list/imdb/"
-IMDB_TOP_250_URL = IMDB_LIST_BASE + "top250"
+#: Public MDBList lists that copy the two IMDb charts.
+IMDB_TOP_250_URL = "https://mdblist.com/lists/snoak/imdb-top-250-movies/json"
+IMDB_POPULAR_URL = "https://mdblist.com/lists/linaspurinis/imdb-moviemeter-top-100/json"
 
-#: The shipped chart choices, keyed by the ``preset`` value a definition stores. The floor
-#: is the truncation guard: a chart of known size that comes back much smaller means a
-#: broken mirror, and installing it would silently stop protecting the titles that fell
-#: off. A custom list has no known size, so its floor is 1; the empty-payload refusal in
-#: ``ImdbList.fetch`` is what stands between a flaky mirror and an emptied protection.
+#: The shipped chart choices, keyed by the ``preset`` value a definition stores: the URL and
+#: the floor. The floor is the truncation guard: a chart of known size that comes back much
+#: smaller means a broken mirror, and installing it would silently stop protecting the titles
+#: that fell off.
 IMDB_PRESETS: dict[str, tuple[str, int]] = {
-    "top250": ("top250", 200),
-    "popular": ("popular", 20),
+    "top250": (IMDB_TOP_250_URL, 200),
+    "popular": (IMDB_POPULAR_URL, 20),
 }
 
 
@@ -156,8 +148,8 @@ class ListItem:
     rank: int | None = None
     """1 is the top of the list, where the source provides one.
 
-    Left ``None`` otherwise. Never inferred from array position: the IMDb Top 250 mirror
-    returns its entries roughly chronologically, so position would be a fabrication.
+    Left ``None`` otherwise. Never inferred from array position, which is only the order a
+    payload happened to arrive in.
     """
 
     @property
@@ -231,19 +223,14 @@ def rule_name(provider: ListProvider) -> str:
 
 @dataclass(frozen=True, slots=True)
 class ImdbList:
-    """An IMDb chart or public list, via Radarr's own list service. No auth, no key.
+    """An IMDb chart, via MDBList. No key.
 
-    ``variant`` is a preset key (:data:`IMDB_PRESETS`) or a public list id (``ls…``); the
-    definition on Settings -> Lists stores which. Movies only, since the mirror is
-    Radarr's own service and serves only the movie halves of these lists.
+    ``variant`` is a preset key (:data:`IMDB_PRESETS`), or the id of a stored custom list
+    (``ls…``), which :meth:`fetch` always refuses. Movies only: an entry marked as anything
+    else is dropped, because its TMDb id is numbered in a different space.
 
-    Membership is binary. There is no rank.
-
-    The payload carries no rank, position, or order field, and the Top 250 comes back in
-    roughly chronological order (the first entry is from 1921). Taking the array index as
-    a chart position would tell the owner "this film is #1," which is false, and the
-    why-panel would be confidently wrong. So ``rank`` is left ``None``. Being on the list
-    is the signal.
+    Membership is binary. ``rank`` is left ``None``, because an MDBList copy can lag the
+    chart and the why-panel must not name a position the film does not hold.
     """
 
     variant: str = "top250"
@@ -261,10 +248,16 @@ class ImdbList:
         return self.list_name or f"IMDb {self.variant}"
 
     async def fetch(self) -> list[ListItem]:
-        path, floor = IMDB_PRESETS.get(self.variant, (self.variant, 1))
+        preset = IMDB_PRESETS.get(self.variant)
+        if preset is None:
+            # No service answers for a custom list. Failing the check leaves the stored titles
+            # in place (:func:`sync`), and a list with none stored still degrades the scan
+            # (``snapshot.protection_sync_degradations``).
+            raise IntegrationError(self.slug, "error.integration.imdb_custom_retired")
+        url, floor = preset
         # Through clients/ like every other fetch: the shared retry, timeout, error-mapping
         # and redirect policy, instead of a bespoke httpx use down here.
-        parts = urlsplit(IMDB_LIST_BASE + path)
+        parts = urlsplit(url)
         async with PublicClient(f"{parts.scheme}://{parts.netloc}") as client:
             payload = await client.get_json(parts.path)
 
@@ -278,21 +271,23 @@ class ImdbList:
         # usable key is stored.
         items: list[ListItem] = []
         for entry in payload:
-            ids = identity.ExternalIds.of(imdb=entry.get("ImdbId"), tmdb=entry.get("TmdbId"))
+            if entry.get("mediatype", "movie") != "movie":
+                continue
+            ids = identity.ExternalIds.of(imdb=entry.get("imdb_id"), tmdb=entry.get("id"))
             items.append(
                 ListItem(
                     media_type="movie",
                     imdb_id=ids.imdb,
                     tmdb_id=ids.tmdb,
-                    title=str(entry.get("Title") or ""),
-                    rank=None,  # See the class docstring. The source does not carry one.
+                    title=str(entry.get("title") or ""),
+                    rank=None,  # See the class docstring.
                 )
             )
 
         if len(items) < floor:
             # A truncated or empty answer is worse than no answer: installing it would
             # silently stop protecting the titles that fell off. An IMDb chart is never
-            # genuinely empty, so even a floor of 1 refuses an empty custom list.
+            # genuinely empty.
             raise IntegrationError(
                 self.slug, "error.integration.imdb_list_truncated", floor=floor, count=len(items)
             )

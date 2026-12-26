@@ -25,7 +25,8 @@ from reaper.config import Settings
 from reaper.db.session import create_engine
 from reaper.services.list_config import ListDefinition
 from reaper.services.lists import (
-    IMDB_LIST_BASE,
+    IMDB_POPULAR_URL,
+    IMDB_PRESETS,
     IMDB_TOP_250_URL,
     ArrTagRule,
     ContainerMissingError,
@@ -1049,7 +1050,13 @@ def _top250_payload(count: int = 250) -> list[dict[str, object]]:
     """Ids from 1, never 0. ``tt0000000`` is the "unknown" sentinel ``identity._clean_imdb``
     drops, so an entry numbered from zero is stored under no imdb id at all."""
     return [
-        {"ImdbId": f"tt{i:07d}", "TmdbId": 1000 + i, "Title": f"Film {i}", "Year": 1920 + i}
+        {
+            "id": 1000 + i,
+            "rank": i * 1000,
+            "title": f"Film {i}",
+            "imdb_id": f"tt{i:07d}",
+            "mediatype": "movie",
+        }
         for i in range(1, count + 1)
     ]
 
@@ -1084,22 +1091,30 @@ class TestImdbList:
     async def test_the_popular_preset_fetches_its_own_chart_path(
         self, engine: AsyncEngine, httpx2_mock: respx.Router
     ) -> None:
-        route = httpx2_mock.get(IMDB_LIST_BASE + "popular").mock(
+        route = httpx2_mock.get(IMDB_POPULAR_URL).mock(
             return_value=httpx.Response(200, json=_top250_payload(count=60))
         )
 
         assert await sync(engine, ImdbList(variant="popular")) == 60
         assert route.called
 
-    async def test_a_custom_list_id_is_appended_to_the_mirror_path(
+    async def test_a_custom_list_is_refused_without_a_request(self, engine: AsyncEngine) -> None:
+        """``httpx2_mock`` is left out on purpose: a request here would fail on the network
+        rather than with this sentence."""
+        with pytest.raises(IntegrationError, match="can no longer read custom IMDb lists"):
+            await sync(engine, ImdbList(variant="ls000000001"))
+
+    async def test_an_entry_that_is_not_a_movie_is_dropped(
         self, engine: AsyncEngine, httpx2_mock: respx.Router
     ) -> None:
-        route = httpx2_mock.get(IMDB_LIST_BASE + "ls000000001").mock(
-            return_value=httpx.Response(200, json=_top250_payload(count=3))
-        )
+        """A show's TMDb id is numbered apart from a film's, so storing one as a movie would
+        protect an unrelated film."""
+        payload = _top250_payload()
+        payload[0]["mediatype"] = "show"
+        httpx2_mock.get(IMDB_TOP_250_URL).mock(return_value=httpx.Response(200, json=payload))
 
-        assert await sync(engine, ImdbList(variant="ls000000001")) == 3
-        assert route.called
+        assert await sync(engine, ImdbList()) == 249
+        assert await memberships(engine, media_type="movie", tmdb_id=1001) == []
 
     def test_the_slug_carries_the_variant_and_the_definition(self) -> None:
         """The variant tells two IMDb lists apart, and the definition id is what lets a
@@ -1109,15 +1124,11 @@ class TestImdbList:
         assert ImdbList(variant="popular", list_id=3).slug == "imdb-popular-list3"
         assert ImdbList(variant="ls000000001", list_id=9).slug == "imdb-ls000000001-list9"
 
-    async def test_membership_is_binary_because_the_source_has_no_rank(
+    async def test_membership_is_binary_even_though_the_source_has_a_rank(
         self, engine: AsyncEngine, httpx2_mock: respx.Router
     ) -> None:
-        """The payload carries *no* rank field, and the entries come back in roughly
-        chronological order, so the first entry is a silent film from the 1920s.
-
-        Taking the array index as a chart position would tell the owner that film is #1
-        on the IMDb Top 250, which is false. The why-panel would be confidently lying.
-        So membership is binary and rank stays None."""
+        """The payload's ``rank`` is a position on MDBList's copy, which can lag the chart, so
+        the why-panel names the list and never a position on it."""
         httpx2_mock.get(IMDB_TOP_250_URL).mock(
             return_value=httpx.Response(200, json=_top250_payload())
         )
@@ -1139,7 +1150,7 @@ class TestImdbList:
         protecting by its tmdb id, which is the id it is actually identified by.
         """
         payload = _top250_payload()
-        payload[0]["ImdbId"] = "tt0000000"
+        payload[0]["imdb_id"] = "tt0000000"
         httpx2_mock.get(IMDB_TOP_250_URL).mock(return_value=httpx.Response(200, json=payload))
 
         await sync(engine, ImdbList(list_name="IMDb Top 250"))
@@ -1158,7 +1169,7 @@ class TestImdbList:
         """A chart of known size that comes back much smaller is a broken mirror, and
         installing it would silently stop protecting the titles that fell off. The floor
         is per preset, so each is pinned one entry either side of its own."""
-        url = IMDB_LIST_BASE + variant
+        url = IMDB_PRESETS[variant][0]
         httpx2_mock.get(url).mock(
             return_value=httpx.Response(200, json=_top250_payload(count=floor - 1))
         )
@@ -1169,19 +1180,6 @@ class TestImdbList:
             return_value=httpx.Response(200, json=_top250_payload(count=floor))
         )
         assert await sync(engine, ImdbList(variant=variant)) == floor
-
-    async def test_a_custom_list_refuses_only_an_empty_payload(
-        self, engine: AsyncEngine, httpx2_mock: respx.Router
-    ) -> None:
-        """A custom list has no known size, so its floor is 1: a single-entry list is the
-        operator's to keep, and only an empty answer reads as a broken mirror."""
-        url = IMDB_LIST_BASE + "ls000000001"
-        httpx2_mock.get(url).mock(return_value=httpx.Response(200, json=[]))
-        with pytest.raises(IntegrationError, match="too short to trust"):
-            await sync(engine, ImdbList(variant="ls000000001"))
-
-        httpx2_mock.get(url).mock(return_value=httpx.Response(200, json=_top250_payload(count=1)))
-        assert await sync(engine, ImdbList(variant="ls000000001")) == 1
 
     async def test_a_failed_fetch_leaves_the_previous_list_intact(
         self, engine: AsyncEngine, httpx2_mock: respx.Router

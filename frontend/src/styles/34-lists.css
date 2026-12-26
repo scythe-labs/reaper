@@ -296,26 +296,6 @@ button.link.policy-configure::after {
   gap: var(--space-sm);
   margin-top: var(--space-sm);
 }
-/* The presets menu hangs from the button that opens it, not from the row. Anchoring it on
-   `.acts` instead would measure `left: var(--pop-shift, 0px)` from the row's left edge, so
-   the menu would draw under `Custom` (the other button in the row), because the fit pass
-   would then be handed the row's edge instead of the trigger's. An inline-flex wrapper is a
-   flex item of the row, so the card's column is unaffected (`FilterMenu`, anchorClass
-   "preset-anchor"). */
-.pick-card .preset-anchor {
-  position: relative;
-  display: inline-flex;
-}
-/* Opens upward. The IMDb card is the picker's last group, flush with the modal's bottom
-   edge, and the modal clips on its own scroll boundary (`.modal` overflow-y). Dropped below
-   the row instead, the menu would open half out of view. Scoped to this card, not every
-   `.pick-card`: it is the only one that opens a menu, and a card added above it would take
-   the flip on trust rather than on the geometry that earns it. */
-.pick-card .preset-anchor .filter-menu {
-  top: auto;
-  bottom: calc(100% + 6px);
-}
-
 /* The any/all choice in the tag form is the shared `Segmented` in its flat variant, defined
    with the rest of that control in 04-buttons.css. Only its place in this form is set here:
    it follows the tag help, so it takes the gap the boxes above it have. */

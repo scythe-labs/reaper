@@ -399,12 +399,7 @@ MESSAGES: dict[str, str] = {
     "error.lists.tags_required": (
         "Add at least one tag, spelled as it appears in Sonarr or Radarr."
     ),
-    "error.lists.imdb_choice_required": (
-        "Pick one of the IMDb presets, or paste a list id instead."
-    ),
-    "error.lists.imdb_id_invalid": (
-        "Paste the list's id or URL. An IMDb list id looks like ls000000000."
-    ),
+    "error.lists.imdb_choice_required": "Pick one of the IMDb charts.",
     "error.lists.source_required": "Pick where the list comes from.",
     # -----------------------------------------------------------------------------
     # Scales (fairness).
@@ -594,6 +589,7 @@ MESSAGES: dict[str, str] = {
         "The download redirected without saying where to."
     ),
     "error.integration.tautulli_command_failed": "Tautulli turned the request down: {detail}",
+    "error.integration.imdb_custom_retired": "Reaper can no longer read custom IMDb lists.",
     "error.integration.imdb_list_truncated": (
         "That list came back too short to trust, so Reaper left the stored one in place."
     ),

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Records every load of CLAUDE.md or .claude/rules/*.md, to confirm that the
+# Records every load of CLAUDE.md, AGENTS.md or .claude/rules/*.md, to confirm that the
 # path-scoped rules actually reach an agent's context before it edits the code
 # they govern.
 #

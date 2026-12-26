@@ -3,7 +3,7 @@
 **Nothing is added to this file, and no pass needs to read it.** An unproven candidate — one
 that survived a first read but whose trigger nobody proved — is filed as an issue labeled
 `Status/Need More Info`, carrying no `Reviewed/` label and a *What would settle it* section
-naming the evidence it wants. `SKILL.md`'s *Opening issues* section holds the mechanics, and
+naming the evidence it wants. `opening-issues.md` holds the mechanics, and
 `gh issue list --label "Status/Need More Info"` is the list this file used to be.
 
 Nothing was stranded by the switch: Open was already empty at `03b707d`, the pass that settled

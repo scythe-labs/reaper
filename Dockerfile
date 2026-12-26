@@ -2,7 +2,7 @@
 
 # ---- Stage 1: frontend -------------------------------------------------------
 # Digest-pinned: the tag documents intent, the digest is what actually builds.
-FROM node:24-alpine@sha256:a34ab6d7f6f4813f4d0c5469d74685604b962fbdbf5793a7bc7b4998ecb867c8 AS frontend
+FROM node:24-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f AS frontend
 WORKDIR /app/frontend
 
 # Lockfile first, so a source-only change does not reinstall the dependency tree.
@@ -17,8 +17,17 @@ COPY frontend/ ./
 # shipping a bundle that throws in the browser.
 RUN npm run build
 
-# ---- Stage 2: runtime --------------------------------------------------------
-FROM ghcr.io/astral-sh/uv:python3.13-bookworm-slim@sha256:531f855bda2c73cd6ef67d56b733b357cea384185b3022bd09f05e002cd144ca AS runtime
+# ---- Stage 2: uv -------------------------------------------------------------
+# Only the `uv` binary leaves this stage.
+FROM astral/uv:0.14.0@sha256:63f073253f2826c7776cfd6072c08003422c4ada0ed87c7edc734ad2358f2c7f AS uv
+
+# ---- Stage 3: runtime --------------------------------------------------------
+# Debian 12, from the official Python image. Docker rebuilds that image when Debian or Python
+# ships a fix. Astral publishes no uv image on Debian 12, so the `uv` binary is copied in.
+# When this tag stops being built, follow "The base image" in CONTRIBUTING.md.
+FROM python:3.13-slim-bookworm@sha256:e7eb637a371cde6969075753238611dfda78dc9eeea4b5790708ebf4f1addee7 AS runtime
+
+COPY --from=uv /uv /usr/local/bin/
 
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
@@ -38,11 +47,14 @@ WORKDIR /app
 # to close. `--no-emit-project` excludes reaper itself here -- src/ isn't copied yet, and
 # the project is installed editable (with --no-deps) below.
 #
+# This layer also removes pip. uv does every install, and nothing in the image runs pip.
+#
 # README.md is copied in this same layer because pyproject declares `readme = "README.md"`;
 # hatchling's metadata build (the editable install below) raises OSError without it.
 COPY pyproject.toml uv.lock README.md ./
 RUN uv export --frozen --no-emit-project -o requirements.txt \
-    && uv pip install --system --no-cache -r requirements.txt
+    && uv pip install --system --no-cache -r requirements.txt \
+    && uv pip uninstall --system pip
 
 COPY alembic.ini ./
 COPY alembic/ ./alembic/

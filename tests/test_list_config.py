@@ -26,8 +26,10 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from reaper.clients.plex import PlexError
+from reaper.clock import utcnow
 from reaper.config import Settings
 from reaper.db.base import Base
+from reaper.db.models import ListConfig
 from reaper.db.session import create_engine, create_session_factory
 from reaper.engine.reason import from_wire
 from reaper.main import create_app
@@ -281,23 +283,36 @@ class TestRefusingAConfigurationThatCouldNeverMatch:
         with pytest.raises(list_config.ListConfigError, match="where the list comes from"):
             await list_config.create(session, name="Mine", source="rss", config={})
 
-    async def test_an_imdb_list_needs_a_preset_or_a_list_id(self, session: AsyncSession) -> None:
-        with pytest.raises(list_config.ListConfigError, match="Paste the list's id"):
-            await list_config.create(session, name="Mine", source="imdb", config={})
+    @pytest.mark.parametrize(
+        "config",
+        [{}, {"preset": "top1000"}, {"list_id": "ls000000000"}],
+        ids=["neither", "unknown-chart", "custom-list-id"],
+    )
+    async def test_an_imdb_list_must_name_a_shipped_chart(
+        self, session: AsyncSession, config: dict[str, str]
+    ) -> None:
+        """Anything else would fail every check, so it is refused at the save."""
+        with pytest.raises(list_config.ListConfigError, match="Pick one of the IMDb charts"):
+            await list_config.create(session, name="Mine", source="imdb", config=config)
 
-    async def test_an_unknown_imdb_preset_is_refused(self, session: AsyncSession) -> None:
-        """A preset the mirror does not serve would 404 on every sync, so it is refused
-        while the operator is looking at the picker."""
-        with pytest.raises(list_config.ListConfigError, match="IMDb presets"):
-            await list_config.create(
-                session, name="Mine", source="imdb", config={"preset": "top1000"}
-            )
+    async def test_a_stored_custom_imdb_list_can_still_be_renamed(
+        self, session: AsyncSession
+    ) -> None:
+        """The screen sends the name alone, so the stored id is never put through the refusal."""
+        row = ListConfig(
+            name="Mine",
+            source="imdb",
+            config_json=json.dumps({"list_id": "ls000000000"}),
+            enabled=True,
+            created_at=utcnow(),
+        )
+        session.add(row)
+        await session.commit()
 
-    async def test_a_malformed_imdb_list_id_is_refused(self, session: AsyncSession) -> None:
-        with pytest.raises(list_config.ListConfigError, match="looks like ls000000000"):
-            await list_config.create(
-                session, name="Mine", source="imdb", config={"list_id": "watchlist"}
-            )
+        renamed = await list_config.update(session, row.id, name="Ours")
+
+        assert renamed.name == "Ours"
+        assert json.loads(renamed.config_json) == {"list_id": "ls000000000"}
 
     def test_the_modal_spells_every_refusal_the_way_this_module_does(self) -> None:
         """The i18n catalog says these same sentences before the round trip.
@@ -319,7 +334,6 @@ class TestRefusingAConfigurationThatCouldNeverMatch:
             "Say which Plex library to look in.",
             "Say which collection in that library to read.",
             "Add at least one tag, spelled as it appears in Sonarr or Radarr.",
-            "Paste the list's id or URL. An IMDb list id looks like ls000000000.",
         ):
             assert sentence in modal, (
                 f"services/list_config.py refuses with {sentence!r}, and "
@@ -399,26 +413,6 @@ class TestWhatIsStored:
 
         assert json.loads(row.config_json) == {"preset": "popular"}
 
-    @pytest.mark.parametrize(
-        "pasted",
-        [
-            "ls005421403",
-            "https://www.imdb.com/list/ls005421403/",
-            "www.imdb.com/list/ls005421403?ref_=hm",
-        ],
-        ids=["bare-id", "full-url", "url-with-query"],
-    )
-    async def test_a_pasted_imdb_url_yields_its_id(
-        self, session: AsyncSession, pasted: str
-    ) -> None:
-        """The id is extracted from wherever it sits in the paste, rather than the paste
-        being bounced back for retyping."""
-        row = await list_config.create(
-            session, name="Mine", source="imdb", config={"list_id": pasted}
-        )
-
-        assert json.loads(row.config_json) == {"list_id": "ls005421403"}
-
     async def test_a_watchlist_stores_an_empty_config(self, session: AsyncSession) -> None:
         """Nothing to configure. The watchlist is the signed-in account's own, so whatever
         arrives in ``config`` is dropped rather than stored as meaningless keys."""
@@ -428,28 +422,25 @@ class TestWhatIsStored:
 
         assert json.loads(row.config_json) == {}
 
-    async def test_the_imdb_variant_reads_preset_then_list_id(self, session: AsyncSession) -> None:
-        """The provider path for each stored shape, and the fallback for a body that names
-        neither. That fallback is the Top 250, the list Reaper has always shipped, never a
-        path the mirror will 404."""
-        preset = await list_config.create(
-            session, name="P", source="imdb", config={"preset": "popular"}
-        )
-        custom = await list_config.create(
-            session, name="C", source="imdb", config={"list_id": "ls005421403"}
+    @pytest.mark.parametrize(
+        ("config", "variant"),
+        [
+            ({"preset": "popular"}, "popular"),
+            ({"list_id": "ls000000000"}, "ls000000000"),
+            ({}, "top250"),
+        ],
+        ids=["chart", "stored-custom-list", "neither"],
+    )
+    def test_the_imdb_variant_reads_preset_then_list_id(
+        self, config: dict[str, str], variant: str
+    ) -> None:
+        """A stored custom list keeps its own variant, which is what keeps its slug and so its
+        stored titles. A body naming neither reads as the Top 250, the list Reaper ships."""
+        definition = list_config.ListDefinition(
+            id=99, name="X", source=ListSource.IMDB, config=config, enabled=True
         )
 
-        by_id = {d.id: d for d in await list_config.definitions(session)}
-
-        assert by_id[preset.id].imdb_variant == "popular"
-        assert by_id[custom.id].imdb_variant == "ls005421403"
-        # The seeded default rides along as the fallback shape.
-        assert (
-            list_config.ListDefinition(
-                id=99, name="X", source=ListSource.IMDB, config={}, enabled=True
-            ).imdb_variant
-            == "top250"
-        )
+        assert definition.imdb_variant == variant
 
 
 class TestRemoving:

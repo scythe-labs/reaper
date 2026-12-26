@@ -84,7 +84,7 @@ first.
 Two failure modes read as correct and survive a green test run:
 
 - **A comment that claims a safeguard the code does not implement.** This is rule 7/24, in
-  `CLAUDE.md`: point a comment naming a guard at the function that is the guard.
+  `AGENTS.md`: point a comment naming a guard at the function that is the guard.
 - **A test that runs code without asserting anything about it.** It passes forever and proves
   nothing.
 
@@ -255,7 +255,12 @@ somebody decides what to delete, and long copy does not get read at all.
 - Lead with the outcome and what it means for their files.
 - A phrase beats a sentence; a sentence beats two.
 - Plain words only. No rating keys, no database ids, no internal vocabulary. If a normal
-  person would not say it out loud, reword it.
+  person would not say it out loud, reword it. A short engineer's phrase fails like a long
+  one, and the plain sentence that replaces it may run longer.
+- Cut blanket reassurance ("nothing here removes anything") and justification tails ("which is
+  common"). Keep a safety clause only where it is specific to the control ("turning this on can
+  never remove files").
+- Call a thing what the world calls it, such as "IMDb rating".
 - Use a comma where you were reaching for an em dash or a middot. A screen reader voices a
   middot as "middle dot" or drops it silently, and either way the sentence arrives broken.
 - Arrows are fine: `Policy → Deletion`.
@@ -334,6 +339,29 @@ find that. Base images are the exception at three days, because there a new dige
 the security patch. Neither delay applies to a fix for a published advisory, which arrives at
 once.
 
+### The base image
+
+The container runs on Debian 12, from the official `python:3.13-slim-bookworm` image, pinned
+by digest in the `Dockerfile`. Docker rebuilds that tag when Debian or Python ships a fix, and
+Dependabot offers the new digest. Astral publishes no uv image on Debian 12, so the build
+copies the `uv` binary from Astral's own image. uv does every install, so the build removes
+pip.
+
+A tag that stops being built raises no error. Its digest stays the same, Dependabot offers
+nothing, and the image keeps its old packages. If no pull request has moved the `python`
+digest for two months, open
+[`versions.json`](https://github.com/docker-library/python/blob/master/versions.json) in the
+official image's repository. Docker still builds the tag while `slim-bookworm` is listed under
+`3.13`. Debian ends its security updates for Debian 12 on June 30, 2028, so move before then
+even if the tag is still built.
+
+To move, change the tag in the last `FROM` line to `python:3.13-slim-<codename>`, with the
+newest Debian codename listed under `3.13`, and pin the digest of the new tag. Open a pull
+request, and CI builds its image. Start that image with `scripts/try-image.sh up --pr <number>`
+and check that it reports healthy and the web interface loads. Then scan the image with
+`trivy image --ignore-unfixed`. Keep Python on 3.13 in the same pull request, because the
+tests in `ci.yml` run on 3.13.
+
 ### Every timestamp is an integer
 
 Timestamps are UTC instants stored as integer unix epochs (`src/reaper/db/types.py`) and
@@ -410,8 +438,8 @@ editing the line that is now wrong.
 Reaper ships to operators whose servers nobody here will ever see, so nothing identifying
 goes into the repository: no real titles, hostnames, paths, usernames, or library
 statistics, in code, docs, tests, or commit messages alike. Findings from real data are
-recorded as ratios and shapes. CLAUDE.md's Golden rules carry the one exception, screenshots
-of the maintainer's own instance.
+recorded as ratios and shapes, never as raw counts. `docs/README.md` states the one
+exception, screenshots of the maintainer's own instance.
 
 ---
 

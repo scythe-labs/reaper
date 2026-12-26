@@ -23,8 +23,8 @@ archived review passes in `docs/history/` cite them. Where two rules overlap, th
 one governs. A code comment or test docstring states its constraint in plain language and
 does not cite a rule number. This file governs credentials, sessions, at-rest key material, and
 the backup and restore that move that material. Only rules about those belong here. Rules that
-bind every backend file are in `.claude/rules/backend.md`. Rules that bind every file are in the
-root `CLAUDE.md`. Holds 11, 12, 14, 74–76, 83, 84, 98–101, 125, 126, 130.
+bind every backend file are in the three `.claude/rules/backend*.md` files. Rules that
+bind every file are in the root `AGENTS.md`. Holds 11, 12, 14, 74–76, 83, 84, 98–101, 125, 126, 130.
 
 **11 / 98. Throttles and the Argon2 gate bind at the granularity of the thing being abused.**
 Every unauthenticated, state-establishing endpoint is throttled. A password endpoint is
