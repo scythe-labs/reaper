@@ -146,7 +146,7 @@ _CONF_TEMPLATE = """\
 # Remove the leading # to use a line. Real environment variables still win.
 #
 # REAPER_PORT=8421
-# REAPER_HOST=0.0.0.0
+# REAPER_HOST=127.0.0.1
 # REAPER_LAUNCH_BROWSER=false
 # REAPER_UPDATE_CHECK=false
 # REAPER_TRAY=false

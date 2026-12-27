@@ -136,6 +136,7 @@ class TestTheRecoveryBanner:
 
     def test_a_real_address_is_kept(self) -> None:
         assert recovery_base_url("192.0.2.10", 8420) == "http://192.0.2.10:8420"
+        assert recovery_base_url("2001:db8::10", 8420) == "http://[2001:db8::10]:8420"
 
 
 class TestForwardedHeadersNeedATrustedPeer:
