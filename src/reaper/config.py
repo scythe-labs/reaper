@@ -150,7 +150,9 @@ class Settings(BaseSettings):
     # app_settings.get_timezone.
     timezone: str = ""
 
-    host: str = "0.0.0.0"  # noqa: S104 -- a container must bind all interfaces
+    # Empty binds every interface with one socket per family, IPv4 and IPv6.
+    # "0.0.0.0" binds IPv4 alone and "::" binds IPv6 alone.
+    host: str = ""
     port: int = 8420
 
     # The shipped container is a single service: this process serves the API

@@ -96,6 +96,7 @@ A **†** marks a row whose reasoning is a section of the same name in `docs/DEC
 | Protection lists | **Defined on Settings, checked and re-scanned on save**, nightly too; by id |
 | Versioning | **CalVer `vYYYY.M.N`, tagged by CI on every push to `main`** † |
 | Auth | Plex OAuth + `owned == true` check, local fallback that cannot be removed |
+| Listening | **Every interface, IPv4 and IPv6, one socket each**; `REAPER_HOST` narrows it |
 | Peer trust | **`reaper.auth.proxy` alone believes a forwarded header** † |
 | ORM | **Plain SQLAlchemy, not SQLModel** † |
 | Migrations | **Frozen baseline; schema leaves in two releases**; destructive ones copy first † |

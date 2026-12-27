@@ -10,7 +10,9 @@ just the call.
 
 from __future__ import annotations
 
+import asyncio
 import json
+import os
 import socket
 import subprocess
 import sys
@@ -21,11 +23,17 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
+import httpx
 import pytest
 import uvicorn
+from starlette.applications import Starlette
+from starlette.requests import Request
+from starlette.responses import PlainTextResponse
+from starlette.routing import Route
 
 from reaper import launcher
-from reaper.buildinfo import env_flag
+from reaper.auth.proxy import client_ip, parse_proxy_networks
+from reaper.buildinfo import env_flag, project_root
 from reaper.config import Settings, configured_env
 
 
@@ -136,14 +144,14 @@ class TestPort:
         assert excinfo.value.code == 2
         assert said == [("REAPER_PORT must be a port number; it is set to 'eighty'.", frozen)]
 
-    #: The container's pair, spelled once so the S104 suppression sits in one place.
-    DEFAULTS = (("port", "8420"), ("host", "0.0.0.0"))  # noqa: S104 -- not a bind
+    #: The container's pair. An empty host is every interface, on IPv4 and IPv6.
+    DEFAULTS = (("port", "8420"), ("host", ""))
 
     @pytest.mark.parametrize(("field", "expected"), DEFAULTS)
     def test_the_defaults_are_the_settings_defaults(self, field: str, expected: str) -> None:
         """One declaration, not two that happen to agree.
 
-        The launcher spelled `8420` and `0.0.0.0` beside `config.Settings`'s copies, so the
+        The launcher spelled the port and the host beside `config.Settings`'s copies, so the
         port it bound and the port `main.py` printed in the anti-lockout recovery link could
         drift apart without anything failing. The literals here are the third copy on
         purpose. A test transcribing `Settings.model_fields` would agree with any value.
@@ -152,10 +160,68 @@ class TestPort:
         assert str(Settings.model_fields[field].default) == expected
 
     def test_the_host_default_matches_the_container(self) -> None:
+        """Runs the image's own ``CMD`` with the server swapped for ``printf``."""
+        lines = (project_root() / "Dockerfile").read_text(encoding="utf-8").splitlines()
+        shell = json.loads(next(ln for ln in lines if ln.startswith("CMD ")).removeprefix("CMD "))
+        shell[-1] = shell[-1].replace("exec uvicorn", "printf '%s\\n'")
+        argv = subprocess.run(  # noqa: S603 -- the committed CMD, with a printf in place of the server
+            shell, env={"PATH": os.environ["PATH"]}, capture_output=True, text=True, check=True
+        ).stdout.splitlines()
+
+        assert argv[argv.index("--host") + 1] == dict(TestPort.DEFAULTS)["host"]
+        assert argv[argv.index("--port") + 1] == dict(TestPort.DEFAULTS)["port"]
         assert launcher._host({}) == dict(TestPort.DEFAULTS)["host"]
 
     def test_a_configured_host_is_used(self) -> None:
         assert launcher._host({"REAPER_HOST": "127.0.0.1"}) == "127.0.0.1"
+
+
+class TestTheDefaultBind:
+    """The default host against real sockets, with the launcher's own serve arguments."""
+
+    VISITOR = "2001:db8::77"
+
+    async def _seen_from(self, listed: list[str]) -> dict[str, str]:
+        """The client address Reaper settles on for each loopback peer, when a request
+        from that peer carries ``X-Forwarded-For: VISITOR``."""
+
+        async def seen(request: Request) -> PlainTextResponse:
+            return PlainTextResponse(client_ip(request))
+
+        app = Starlette(routes=[Route("/", seen)])
+        app.state.trusted_proxies = parse_proxy_networks(listed)
+        kwargs = launcher._serve_kwargs(launcher._host({}), 0) | {"factory": False}
+        server = uvicorn.Server(uvicorn.Config(app, lifespan="off", log_config=None, **kwargs))
+        serving = asyncio.create_task(server.serve())
+        try:
+            while not server.started:
+                assert not serving.done(), "the server stopped before it was listening"
+                await asyncio.sleep(0)
+            answers: dict[str, str] = {}
+            async with httpx.AsyncClient(headers={"X-Forwarded-For": self.VISITOR}) as client:
+                for sock in (s for srv in server.servers for s in srv.sockets):
+                    v6 = sock.family == socket.AF_INET6
+                    peer, host = ("::1", "[::1]") if v6 else ("127.0.0.1", "127.0.0.1")
+                    reply = await client.get(f"http://{host}:{sock.getsockname()[1]}/")
+                    answers[peer] = reply.text
+            return answers
+        finally:
+            server.should_exit = True
+            await serving
+
+    @pytest.mark.parametrize(
+        ("listed", "expected"),
+        [
+            (["127.0.0.1", "::1"], {"127.0.0.1": VISITOR, "::1": VISITOR}),
+            (["::1"], {"127.0.0.1": "127.0.0.1", "::1": VISITOR}),
+            (["127.0.0.1"], {"127.0.0.1": VISITOR, "::1": "::1"}),
+            ([], {"127.0.0.1": "127.0.0.1", "::1": "::1"}),
+        ],
+    )
+    async def test_both_families_answer_and_only_a_listed_proxy_names_the_visitor(
+        self, listed: list[str], expected: dict[str, str]
+    ) -> None:
+        assert await self._seen_from(listed) == expected
 
 
 class TestLauncherConf:

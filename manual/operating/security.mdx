@@ -87,7 +87,7 @@ Reaper encrypts your Sonarr, Radarr, Tautulli and Seerr keys, your Plex token, t
 </Callout>
 
 - **The session cookie is only marked secure when Reaper can see that the connection is HTTPS.** If you terminate TLS at a proxy without telling Reaper to trust it, the cookie stays unmarked. Turn on reverse proxy trust and list the proxy.
-- **Forwarded headers are ignored until you turn on reverse proxy trust.** Every client address in your log will show as your proxy until you do this.
+- **Forwarded headers are ignored until you turn on reverse proxy trust.** Every client address in your log will show as your proxy until you do this. If your proxy can reach Reaper over both IPv4 and IPv6, list both of its addresses.
 - **`REAPER_DESTRUCTIVE_ACTIONS_ENABLED=false` is not a permanent lock.** It only seeds the first run. The stored value in the app wins once you've set the switch.
 - **The backup download needs only a signed-in session.** It includes the database and the key used to decrypt it unless you provide that key from the environment. You'll need your password to restore a backup, but you don't need it to download one.
 - **The API reference page can send real writes.** When you're signed in, the try-it-out button acts as you. This includes unlinking Plex or rotating the API key.
