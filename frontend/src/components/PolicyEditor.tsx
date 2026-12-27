@@ -24,7 +24,7 @@
 //   2. pace and limits (un-hashed; tightening a cap never voids an approval),
 //   3. the deletion switch (its own password-gated call).
 
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   useCallback,
   useEffect,
@@ -1417,6 +1417,15 @@ function condemnConsequenceSentence(
     : i18next.t("policyEditor.flags.condemnConsequenceZero");
 }
 
+/** `keepPreviousData` within one tab: the last answer stays on screen while the next loads,
+ *  unless it answered the other media type's policy. */
+function keepSameTab(body: PolicyBody | null) {
+  return <T,>(previous: T | undefined, query?: { queryKey: readonly unknown[] }): T | undefined =>
+    (query?.queryKey[1] as PolicyBody | null | undefined)?.media_type === body?.media_type
+      ? previous
+      : undefined;
+}
+
 export function PolicyEditor({
   focus,
   mediaType,
@@ -1484,12 +1493,11 @@ export function PolicyEditor({
   const [draft, setDraft] = useState<PolicyBody | null>(null);
 
   // Seed the draft once the saved policy arrives, and re-seed when it is for a different media
-  // type (the toggle changed). The editor must open on what is actually in force.
-  useEffect(() => {
-    if (saved && (draft === null || draft.media_type !== saved.body.media_type)) {
-      setDraft(saved.body);
-    }
-  }, [saved, draft]);
+  // type (the toggle changed). The editor must open on what is actually in force. Set during
+  // render, so no frame compares one tab's draft with the other tab's saved policy.
+  if (saved && (draft === null || draft.media_type !== saved.body.media_type)) {
+    setDraft(saved.body);
+  }
 
   // The delete-threshold slider's consequence sentence, read once per media type and
   // re-decided locally for every position the operator drags to. No debounce, since
@@ -1547,7 +1555,7 @@ export function PolicyEditor({
   );
 
   // Debounce the draft the simulator/validator run against, so dragging a slider fires one
-  // request when you stop, not one per pixel. Combined with keepPreviousData below, this is
+  // request when you stop, not one per pixel. Combined with keepSameTab below, this is
   // what stops the outcome box flickering while you adjust a weight.
   const [debounced, setDebounced] = useState<PolicyBody | null>(null);
   // The unknown-size allowance rides along on the same timer. It is not part of the policy at
@@ -1564,15 +1572,20 @@ export function PolicyEditor({
     return () => clearTimeout(id);
   }, [draft, draftedUnmeasured]);
 
+  // The body the simulator and validator answer for. After a Movies/TV switch the timer still
+  // holds the other tab's body, so the saved policy of this tab stands in until it fires.
+  const settled =
+    debounced !== null && debounced.media_type !== mediaType ? (saved?.body ?? null) : debounced;
+
   const {
     data: simulation,
     error: simError,
     isPlaceholderData,
   } = useQuery({
-    queryKey: ["simulate", debounced],
-    queryFn: () => api.simulate(debounced!),
-    enabled: debounced !== null,
-    placeholderData: keepPreviousData, // keep the last result visible while refetching
+    queryKey: ["simulate", settled],
+    queryFn: () => api.simulate(settled!),
+    enabled: settled !== null,
+    placeholderData: keepSameTab(settled), // keep the last result visible while refetching
   });
 
   // Is the body those numbers describe actually an edit? The panel simulates on mount, before
@@ -1580,21 +1593,21 @@ export function PolicyEditor({
   // inert edit from their untouched policy, and the second reading would be the panel calling
   // a rule useless on the evidence of nobody having tried it yet.
   //
-  // Against `debounced` rather than `draft`, so the sentence cannot lead its own figures by the
+  // Against `settled` rather than `draft`, so the sentence cannot lead its own figures by the
   // debounce and flip under a keystroke nothing has simulated yet. Raw JSON.stringify compares
   // canonical forms for the same reason `dirty` below may: the draft is re-seeded from the
   // server's own response after each save. `dirty`'s forced `repairs` term is deliberately
   // absent here: a repair is a reason to show a savebar, never evidence a rule was changed.
   const simulatedIsEdited = useMemo(
     () =>
-      debounced !== null &&
+      settled !== null &&
       saved !== undefined &&
-      JSON.stringify(debounced) !== JSON.stringify(saved.body),
-    [debounced, saved],
+      JSON.stringify(settled) !== JSON.stringify(saved.body),
+    [settled, saved],
   );
 
-  // `debounced` is the body the REQUEST was made from, which is not the body the numbers on
-  // screen came from: `keepPreviousData` keeps the previous answer rendered, `status` reads
+  // `settled` is the body the REQUEST was made from, which is not the body the numbers on
+  // screen came from: `keepSameTab` keeps the previous answer rendered, `status` reads
   // "success" throughout, and this memo recomputes in the same commit the query key changes.
   // So for one round trip (305 to 366 ms measured, and `docs/LEARNINGS.md` projects seconds on
   // a large library), `edited` would describe the new draft while `simulation` still answered
@@ -1607,10 +1620,10 @@ export function PolicyEditor({
   // 5 days); that error is what "you can't save this" means, and it is shown near the controls,
   // not dressed up as a simulation result.
   const { data: validation, error: invalidError } = useQuery({
-    queryKey: ["validate", debounced, debouncedUnmeasured],
-    queryFn: () => api.validatePolicy(debounced!, debouncedUnmeasured),
-    enabled: debounced !== null,
-    placeholderData: keepPreviousData,
+    queryKey: ["validate", settled, debouncedUnmeasured],
+    queryFn: () => api.validatePolicy(settled!, debouncedUnmeasured),
+    enabled: settled !== null,
+    placeholderData: keepSameTab(settled),
     retry: false,
   });
 
@@ -2673,7 +2686,7 @@ export function PolicyEditor({
         {/* A validation failure is an ERROR (red): this policy cannot be saved as-is.
 
             `standing` on both of these, for the reason `WarnBlock` above already gives: all
-            three read the same query, `["validate", debounced]` keyed on the draft, so it
+            three read the same query, `["validate", settled]` keyed on the draft, so it
             refires as the operator types and this text changes inside the region rather than
             mounting once. Neither answers a press, since Save is disabled while
             `invalidMessage` holds, so there is no refused press for the red one to be the
@@ -2971,7 +2984,7 @@ export function PolicyEditor({
         {invalidMessage ? (
           <p className="muted">{t("policyEditor.sim.fixPolicyFirst")}</p>
         ) : simError ? (
-          /* Checked BEFORE simulation: keepPreviousData can leave the previous draft's
+          /* Checked BEFORE simulation: keepSameTab can leave the previous draft's
              numbers in `simulation` when a refetch fails, and a stale count shown as
              current is exactly what this column must never do. */
           <div className="sim sim-info">
