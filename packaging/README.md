@@ -93,11 +93,11 @@ for the banner to print to. `reaper-admin` is not in them at all, so recovery mo
 whole route, and the session it opens may set a new admin password without the old one.
 Deletion is held off while the flag is set. Operator steps: `manual/operating/locked-out.mdx`.
 
-**Reaching it from other machines.** The server binds all interfaces (the same
-`0.0.0.0` default as the container); `127.0.0.1` is only the URL the local browser
-opens. Other machines connect to `http://<host-ip>:8420`. First launch triggers the OS
-firewall prompt (macOS "accept incoming connections", Windows Defender); until code
-signing lands, macOS may re-ask on each update because the binary's identity changes.
+**Reaching it from other machines.** The server binds all interfaces over IPv4 and IPv6 (the
+same default as the container); `127.0.0.1` is only the URL the local browser opens. Other
+machines connect to `http://<host-ip>:8420`. First launch triggers the OS firewall prompt
+(macOS "accept incoming connections", Windows Defender); until code signing lands, macOS may
+re-ask on each update because the binary's identity changes.
 The snap behaves the same: it binds all interfaces and carries `network-bind`.
 
 **Starting at login.** The desktop builds register nothing: they run while open and

@@ -1472,7 +1472,7 @@ describe("which number control a bound gets", () => {
 });
 
 describe("the panel's verdict on an edit it has not simulated yet", () => {
-  // `keepPreviousData` keeps the last answer rendered across a refetch and reports
+  // The last answer stays rendered across a refetch and reports
   // `status: "success"` throughout. So "is this an edit" (read off the new draft, synchronously
   // with the query key) and "what did that edit do" (the previous draft's numbers) can
   // describe two different bodies during one round trip. The untouched policy always answers
@@ -1517,6 +1517,106 @@ describe("the panel's verdict on an edit it has not simulated yet", () => {
       target: { value: "42" },
     });
     expect(await screen.findByText(INERT)).toBeInTheDocument();
+  });
+});
+
+describe("the panel across a Movies/TV switch", () => {
+  const INERT = "Your changes leave every title as it is.";
+  // Empty while the tab's policy loads, because the panel is not on the page yet.
+  const sim = () => document.querySelector(".editor-sim")?.textContent ?? "";
+
+  it("never shows the other tab's numbers or a save message", async () => {
+    renderEditor({ body: body() });
+    const answer = await (apiMock.simulate as () => Promise<object>)();
+    apiMock.policy.mockImplementation((media: string) =>
+      Promise.resolve({
+        policy_hash: media,
+        name: "default",
+        warnings: [],
+        body: media === "tv" ? tvBody() : body(),
+      }),
+    );
+    // Movies answers 241 at once. TV answers 30 when the test says so.
+    let answerTv = () => {};
+    const tvAnswer = new Promise((resolve) => {
+      answerTv = () => resolve({ ...answer, condemned: 30 });
+    });
+    apiMock.simulate.mockImplementation((b: PolicyBody) =>
+      b.media_type === "tv" ? tvAnswer : Promise.resolve({ ...answer, condemned: 241 }),
+    );
+    await waitFor(() => expect(sim()).toContain("241"));
+
+    // Every node the page mounts from here on, so a save bar that lasts one frame counts.
+    const mounted: Node[] = [];
+    const observer = new MutationObserver((records) =>
+      records.forEach((r) => mounted.push(...r.addedNodes)),
+    );
+    observer.observe(document.body, { subtree: true, childList: true });
+
+    // The first visit: nothing is known about TV yet, and the panel says so.
+    fireEvent.click(screen.getByRole("button", { name: "TV" }));
+    expect(sim()).not.toContain("241");
+    await waitFor(() =>
+      expect(apiMock.simulate).toHaveBeenLastCalledWith(
+        expect.objectContaining({ media_type: "tv" }),
+      ),
+    );
+    expect(sim()).not.toContain("241");
+    expect(sim()).not.toContain(INERT);
+    answerTv();
+    await waitFor(() => expect(sim()).toContain("30"));
+
+    // The way back, read before the debounce fires: Movies is cached, so it shows at once.
+    fireEvent.click(screen.getByRole("button", { name: "Movies" }));
+    expect(sim()).toContain("241");
+    expect(sim()).not.toContain(INERT);
+
+    observer.disconnect();
+    expect(
+      mounted.filter((n) => n instanceof Element && n.matches(".savebar, .sim-compare")),
+    ).toEqual([]);
+  });
+});
+
+describe("the controls on the first visit to a tab", () => {
+  it("shows that tab's loading and error states, never the other tab's values", async () => {
+    const user = userEvent.setup();
+    renderEditor({ body: body() });
+    const threshold = () => screen.queryByRole("slider", { name: /Put a title on the list/ });
+    await waitFor(() => expect(threshold()).toHaveValue("70"));
+
+    let failTv = () => {};
+    apiMock.policy.mockReturnValueOnce(
+      new Promise((_, reject) => {
+        failTv = () => reject(new Error("policy unreadable"));
+      }),
+    );
+    await user.click(screen.getByRole("button", { name: "TV" }));
+    expect(screen.getByRole("heading", { name: "TV policy" })).toBeInTheDocument();
+    expect(threshold()).toBeNull();
+    expect(screen.getByText("Loading…")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "TV" })).toHaveFocus();
+
+    failTv();
+    expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't load these settings.");
+    expect(threshold()).toBeNull();
+
+    // Longer than the preview's 250 ms wait, so its timer has fired with no TV policy to use.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 400)));
+
+    // The switch is still there, so the way back works, Movies' preview shows at once, and a
+    // second visit asks again.
+    await user.click(screen.getByRole("button", { name: "Movies" }));
+    expect(threshold()).toHaveValue("70");
+    expect(screen.queryByText("Working…")).toBeNull();
+    apiMock.policy.mockResolvedValue({
+      policy_hash: "tv",
+      name: "default",
+      warnings: [],
+      body: tvBody({ condemn_at: 80 }),
+    });
+    await user.click(screen.getByRole("button", { name: "TV" }));
+    await waitFor(() => expect(threshold()).toHaveValue("80"));
   });
 });
 

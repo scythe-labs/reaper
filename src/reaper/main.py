@@ -299,7 +299,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         data_dir=str(settings.data_dir),
         log_level=logbuffer.level_name(),
         log_level_from="settings" if stored_level else "environment",
-        host=settings.host,
+        host=settings.host or "every interface",
         port=settings.port,
     )
     # Counts and flags only, never a base URL or a key: those can carry credentials.

@@ -63,8 +63,8 @@ log = structlog.get_logger(__name__)
 #: name on every install shape, so the manual gives one instruction rather than five.
 RECOVERY_FILE_NAME = "recovery.txt"
 
-#: Bind addresses that are not somewhere a browser can go. ``0.0.0.0`` (the default) and
-#: ``::`` mean "every interface" to the socket layer and nothing at all to a person.
+#: Bind addresses that are not somewhere a browser can go. Empty (the default), ``0.0.0.0``
+#: and ``::`` mean "every interface" to the socket layer and nothing at all to a person.
 _UNROUTABLE_BINDS = frozenset({"", "0.0.0.0", "::", "[::]", "*"})  # noqa: S104
 
 #: Stands in for the bind address when it is one of the above. An operator in a lockout
@@ -76,13 +76,14 @@ def recovery_base_url(host: str, port: int) -> str:
     """Where to tell the operator to open the recovery page.
 
     ``settings.host`` is a bind address, not necessarily a place a browser can reach:
-    interpolating it directly would print ``http://0.0.0.0:8420/recover`` on a default
-    install. A bind that names every interface is replaced by a placeholder the operator
-    fills in themselves; one that names a real address is kept, because then it is the
-    answer.
+    a bind that names every interface is replaced by a placeholder the operator fills in
+    themselves. One that names a real address is kept, because then it is the answer, and
+    an IPv6 address gets the brackets a URL needs.
     """
     cleaned = (host or "").strip()
     shown = _HOST_PLACEHOLDER if cleaned in _UNROUTABLE_BINDS else cleaned
+    if ":" in shown and not shown.startswith("["):
+        shown = f"[{shown}]"
     return f"http://{shown}:{port}"
 
 

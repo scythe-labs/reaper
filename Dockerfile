@@ -109,7 +109,8 @@ ENV REAPER_GIT_SHA=${REAPER_GIT_SHA} \
 COPY docker-entrypoint.sh /usr/local/bin/
 ENTRYPOINT ["docker-entrypoint.sh"]
 # REAPER_HOST/REAPER_PORT are honored here (they also shape the recovery link the app
-# prints), so .env.example tells the truth about what they do.
+# prints), so .env.example tells the truth about what they do. An empty --host binds every
+# interface over IPv4 and IPv6, one socket each.
 #
 # --no-proxy-headers is load-bearing, not tidying (rule 101). uvicorn defaults to
 # proxy_headers=True with forwarded_allow_ips=127.0.0.1, so on any install where Reaper
@@ -121,4 +122,4 @@ ENTRYPOINT ["docker-entrypoint.sh"]
 # flag. Turning it off leaves reaper.auth.proxy as the only place peer trust is decided,
 # which is what its docstring promises and what the trusted-proxies setting is for.
 # tests/test_repo_hygiene.py fails if this flag goes missing here or in scripts/dev-local.sh.
-CMD ["sh", "-c", "exec uvicorn reaper.main:create_app --factory --no-proxy-headers --host \"${REAPER_HOST:-0.0.0.0}\" --port \"${REAPER_PORT:-8420}\""]
+CMD ["sh", "-c", "exec uvicorn reaper.main:create_app --factory --no-proxy-headers --host \"${REAPER_HOST:-}\" --port \"${REAPER_PORT:-8420}\""]
