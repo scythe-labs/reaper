@@ -1522,7 +1522,8 @@ describe("the panel's verdict on an edit it has not simulated yet", () => {
 
 describe("the panel across a Movies/TV switch", () => {
   const INERT = "Your changes leave every title as it is.";
-  const sim = () => document.querySelector(".editor-sim")!.textContent!;
+  // Empty while the tab's policy loads, because the panel is not on the page yet.
+  const sim = () => document.querySelector(".editor-sim")?.textContent ?? "";
 
   it("never shows the other tab's numbers or a save message", async () => {
     renderEditor({ body: body() });
@@ -1574,6 +1575,48 @@ describe("the panel across a Movies/TV switch", () => {
     expect(
       mounted.filter((n) => n instanceof Element && n.matches(".savebar, .sim-compare")),
     ).toEqual([]);
+  });
+});
+
+describe("the controls on the first visit to a tab", () => {
+  it("shows that tab's loading and error states, never the other tab's values", async () => {
+    const user = userEvent.setup();
+    renderEditor({ body: body() });
+    const threshold = () => screen.queryByRole("slider", { name: /Put a title on the list/ });
+    await waitFor(() => expect(threshold()).toHaveValue("70"));
+
+    let failTv = () => {};
+    apiMock.policy.mockReturnValueOnce(
+      new Promise((_, reject) => {
+        failTv = () => reject(new Error("policy unreadable"));
+      }),
+    );
+    await user.click(screen.getByRole("button", { name: "TV" }));
+    expect(screen.getByRole("heading", { name: "TV policy" })).toBeInTheDocument();
+    expect(threshold()).toBeNull();
+    expect(screen.getByText("Loading…")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "TV" })).toHaveFocus();
+
+    failTv();
+    expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't load these settings.");
+    expect(threshold()).toBeNull();
+
+    // Longer than the preview's 250 ms wait, so its timer has fired with no TV policy to use.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 400)));
+
+    // The switch is still there, so the way back works, Movies' preview shows at once, and a
+    // second visit asks again.
+    await user.click(screen.getByRole("button", { name: "Movies" }));
+    expect(threshold()).toHaveValue("70");
+    expect(screen.queryByText("Working…")).toBeNull();
+    apiMock.policy.mockResolvedValue({
+      policy_hash: "tv",
+      name: "default",
+      warnings: [],
+      body: tvBody({ condemn_at: 80 }),
+    });
+    await user.click(screen.getByRole("button", { name: "TV" }));
+    await waitFor(() => expect(threshold()).toHaveValue("80"));
   });
 });
 

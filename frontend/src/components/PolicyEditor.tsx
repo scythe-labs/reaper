@@ -1490,14 +1490,17 @@ export function PolicyEditor({
     queryFn: () => api.rewatchOddsFit(mediaType),
   });
 
-  const [draft, setDraft] = useState<PolicyBody | null>(null);
+  const [seeded, setDraft] = useState<PolicyBody | null>(null);
 
   // Seed the draft once the saved policy arrives, and re-seed when it is for a different media
   // type (the toggle changed). The editor must open on what is actually in force. Set during
   // render, so no frame compares one tab's draft with the other tab's saved policy.
-  if (saved && (draft === null || draft.media_type !== saved.body.media_type)) {
+  if (saved && (seeded === null || seeded.media_type !== saved.body.media_type)) {
     setDraft(saved.body);
   }
+  // Until the open tab's policy arrives, `seeded` still holds the other tab's. That is no draft
+  // for this tab, so nothing here shows it or edits it.
+  const draft = seeded?.media_type === mediaType ? seeded : null;
 
   // The delete-threshold slider's consequence sentence, read once per media type and
   // re-decided locally for every position the operator drags to. No debounce, since
@@ -1566,11 +1569,11 @@ export function PolicyEditor({
   const [debouncedUnmeasured, setDebouncedUnmeasured] = useState<number | null>(null);
   useEffect(() => {
     const id = setTimeout(() => {
-      setDebounced(draft);
+      setDebounced(seeded);
       setDebouncedUnmeasured(draftedUnmeasured);
     }, SETTLE_MS);
     return () => clearTimeout(id);
-  }, [draft, draftedUnmeasured]);
+  }, [seeded, draftedUnmeasured]);
 
   // The body the simulator and validator answer for. After a Movies/TV switch the timer still
   // holds the other tab's body, so the saved policy of this tab stands in until it fires.
@@ -1904,13 +1907,65 @@ export function PolicyEditor({
     };
   }, [ready, sectionRefs, onSectionChange]);
 
+  // The context band: which policy you're editing, colored by the arr that runs
+  // it, Radarr (gold) for movies, Sonarr (blue) for TV, reusing the Settings
+  // service-badge tokens. The switch lives inside it so there's never any doubt
+  // which policy the controls below belong to, and the blurb sits under the title.
+  // It stays up while the other tab's policy loads or fails to load, so the switch keeps
+  // focus and the way back.
+  const header = (
+    <div className={`policy-context ${mediaType === "tv" ? "tv" : "movie"}`}>
+      <div className="pc-left">
+        <div className="pc-title">
+          <span className={`kind-badge kind-${mediaType === "tv" ? "sonarr" : "radarr"}`}>
+            {t("policyEditor.header.badge", { mediaType })}
+          </span>
+          <h2 ref={bar.ref as RefObject<HTMLHeadingElement>} tabIndex={-1}>
+            {t("policyEditor.header.title", { mediaType })}
+          </h2>
+        </div>
+        <p className="blurb pc-sub">{t("policyEditor.header.blurb", { mediaType })}</p>
+      </div>
+      <div className="policy-head-actions">
+        {/* The request is refused into the two-step confirm when the draft has edits. */}
+        <Segmented
+          fill
+          value={mediaType}
+          onChange={confirmSwitch.request}
+          label={t("policyEditor.header.whichPolicyLabel")}
+          options={[
+            ["movie", t("policyEditor.header.moviesOption")],
+            ["tv", t("policyEditor.header.tvOption")],
+          ]}
+        />
+        <DocLink doc="understanding-policy" className="doc-help">
+          <HelpIcon />
+          {t("policyEditor.header.helpLink")}
+        </DocLink>
+      </div>
+    </div>
+  );
+
   // The draft only ever seeds from a successful read, so a failed one would otherwise
-  // leave the whole workspace saying "Loading…" for good. Say what happened instead.
+  // leave the whole workspace saying "Loading…" for good. Say what happened instead, without
+  // the reload advice while unsaved pace edits are held, because a reload loses them.
   if (!draft) {
-    if (policyFailed) {
-      return <Notice tone="error">{t("common.loadError")}</Notice>;
-    }
-    return <p className="muted">{t("common.loading")}</p>;
+    const status = policyFailed ? (
+      <Notice tone="error">
+        {paceDirty ? t("policyEditor.load.failedNoReload") : t("common.loadError")}
+      </Notice>
+    ) : (
+      <p className="muted">{t("common.loading")}</p>
+    );
+    if (seeded === null) return status;
+    return (
+      <section className="editor">
+        <div className="editor-controls">
+          {header}
+          {status}
+        </div>
+      </section>
+    );
   }
 
   const update = (patch: Partial<PolicyBody>) => setDraft({ ...draft, ...patch });
@@ -2068,40 +2123,7 @@ export function PolicyEditor({
   return (
     <section className="editor">
       <div className="editor-controls">
-        {/* The context band: which policy you're editing, colored by the arr that runs
-            it, Radarr (gold) for movies, Sonarr (blue) for TV, reusing the Settings
-            service-badge tokens. The switch lives inside it so there's never any doubt
-            which policy the controls below belong to, and the blurb sits under the title. */}
-        <div className={`policy-context ${mediaType === "tv" ? "tv" : "movie"}`}>
-          <div className="pc-left">
-            <div className="pc-title">
-              <span className={`kind-badge kind-${mediaType === "tv" ? "sonarr" : "radarr"}`}>
-                {t("policyEditor.header.badge", { mediaType })}
-              </span>
-              <h2 ref={bar.ref as RefObject<HTMLHeadingElement>} tabIndex={-1}>
-                {t("policyEditor.header.title", { mediaType })}
-              </h2>
-            </div>
-            <p className="blurb pc-sub">{t("policyEditor.header.blurb", { mediaType })}</p>
-          </div>
-          <div className="policy-head-actions">
-            {/* The request is refused into the two-step confirm when the draft has edits. */}
-            <Segmented
-              fill
-              value={mediaType}
-              onChange={confirmSwitch.request}
-              label={t("policyEditor.header.whichPolicyLabel")}
-              options={[
-                ["movie", t("policyEditor.header.moviesOption")],
-                ["tv", t("policyEditor.header.tvOption")],
-              ]}
-            />
-            <DocLink doc="understanding-policy" className="doc-help">
-              <HelpIcon />
-              {t("policyEditor.header.helpLink")}
-            </DocLink>
-          </div>
-        </div>
+        {header}
         {/* A repair notice renders on the load it explains, so it hangs off the response
             list alone and no dirty gate, disclosure or savebar can hide it.
 
