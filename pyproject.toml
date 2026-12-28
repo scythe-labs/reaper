@@ -14,7 +14,7 @@ authors = [{ name = "Scythe Labs" }]
 # Every floor is an exact release that exists on PyPI. Dependabot raises them.
 dependencies = [
     # Web
-    "fastapi>=0.167.0",          # >=0.138 for app.frontend(), >=0.135 for fastapi.sse
+    "fastapi>=0.168.0",          # >=0.138 for app.frontend(), >=0.135 for fastapi.sse
     "starlette>=1.10.0,<2.0.0",   # PIN: 1.0 removed on_startup/on_shutdown; FastAPI declares no upper bound
     "uvicorn[standard]>=0.56.0",
     "pydantic>=2.14.4",
@@ -56,7 +56,7 @@ dev = [
     "pytest-cov>=7.1.0",
     "httpx>=0.29.0",             # dev-only: no production import remains; respx speaks httpx only, not httpx2
     "respx>=0.23.1",             # httpx mocking (respx speaks httpx only, not httpx2)
-    "hypothesis>=6.173.1",      # property tests for the scoring invariants
+    "hypothesis>=6.173.3",      # property tests for the scoring invariants
     "pytest-xdist>=3.9.0",
     "pytest-httpx2>=1.0.0",      # httpx2 mocking; respx cannot (see docs/history/PLAN-narrative.md httpx2 scope)
     "pyyaml>=6.0.4",             # imported directly (test_repo_hygiene reads the CI config), not only via uvicorn[standard]
